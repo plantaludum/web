@@ -1,0 +1,7 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true
+  },
+  "include": ["src", "e2e", "*.ts", "*.js"]
+}

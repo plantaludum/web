@@ -1,0 +1,20 @@
+node_modules
+.turbo
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Build outputs
+dist
+build
+.svelte-kit
+storybook-static
+
+# Test outputs
+test-results
+playwright-report
+.vitest
+__screenshots__

@@ -1,0 +1,42 @@
+{
+  "name": "@plantaludum/api-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts",
+    "./mocks": "./src/mocks.ts"
+  },
+  "scripts": {
+    "generate": "orval",
+    "sync": "node scripts/sync.js",
+    "lint": "eslint .",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "msw": "^3.0.13"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    },
+    "msw": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@plantaludum/config": "*",
+    "@types/node": "^26.6.12",
+    "msw": "^3.0.13",
+    "orval": "^8.57.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

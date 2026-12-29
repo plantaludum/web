@@ -1,0 +1,22 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "app_name": "Plantaludum",
+  "home_title": "Plantaludum",
+  "home_tagline": "Learn to recognise plants, one quiz at a time.",
+  "language_switch_label": "Language",
+  "footer_copyright": "© {year} Plantaludum",
+  "not_found_title": "Page not found",
+  "not_found_message": "No page of Plantaludum has this address.",
+  "error_title": "Something went wrong",
+  "error_message": "The page could not be shown. Try again in a moment.",
+  "back_to_home": "Back to the home page",
+  "reference_form_type_label": "Kind of feedback",
+  "reference_form_type_improvement": "Improvement",
+  "reference_form_type_idea": "Idea",
+  "reference_form_type_bug": "Bug",
+  "reference_form_type_other": "Other",
+  "reference_form_message_label": "Message",
+  "reference_form_message_too_short": "Write at least {min} characters.",
+  "reference_form_message_too_long": "Write at most {max} characters.",
+  "reference_form_submit": "Send"
+}

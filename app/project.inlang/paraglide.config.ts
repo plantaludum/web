@@ -1,0 +1,28 @@
+import { defineConfig } from '@inlang/paraglide-js';
+
+export default defineConfig({
+  outdir: './src/lib/paraglide',
+  emitTsDeclarations: true,
+  strategy: ['url', 'cookie', 'preferredLanguage', 'baseLocale'],
+  // Both locales carry a prefix. The default leaves the base locale without one, and then an
+  // address without a prefix would mean "English" instead of "no language chosen": the `url`
+  // strategy would resolve it and the cookie and the browser preference would never be read.
+  urlPatterns: [
+    {
+      // A pattern of its own for the root, so that the home page is `/en` and not `/en/`.
+      pattern: '/',
+      localized: [
+        ['en', '/en'],
+        ['fr', '/fr'],
+      ],
+    },
+    {
+      pattern: '/:path(.*)?',
+      localized: [
+        ['en', '/en/:path(.*)?'],
+        ['fr', '/fr/:path(.*)?'],
+      ],
+    },
+  ],
+  lazyUrlPatternPolyfill: true,
+});

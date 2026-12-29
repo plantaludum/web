@@ -1,0 +1,4 @@
+@import '@plantaludum/ui/styles.css';
+
+/* Tailwind does not scan node_modules, so the classes of the built package are named here. */
+@source '../../node_modules/@plantaludum/ui/dist';

@@ -1,0 +1,4364 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "tags": [
+    {
+      "name": "quiz-progression",
+      "description": "The authenticated user's per-quiz progression."
+    },
+    {
+      "name": "taxa",
+      "description": "Register, read and search taxa of the Catalogue of Life referential."
+    },
+    {
+      "name": "Status",
+      "description": "Whether the API can serve requests."
+    },
+    {
+      "name": "user-profiles",
+      "description": "The authenticated user's own profile and the public profile of any user."
+    },
+    {
+      "name": "quiz-likes",
+      "description": "Quizzes the authenticated user has liked."
+    },
+    {
+      "name": "friendships",
+      "description": "Friend requests and the authenticated user's friends."
+    },
+    {
+      "name": "quiz-games",
+      "description": "Recording and reading the authenticated user's played quiz games."
+    },
+    {
+      "name": "quiz-statistics",
+      "description": "Play statistics: those of the authenticated user, and the public ones of any user."
+    },
+    {
+      "name": "usage-statistics-consent",
+      "description": "The answer of the authenticated account to the usage statistics consent."
+    },
+    {
+      "name": "feedback",
+      "description": "Feedback about the software."
+    },
+    {
+      "name": "users",
+      "description": "The authenticated user's own account."
+    },
+    {
+      "name": "quizzes",
+      "description": "Create, read, edit and delete quizzes."
+    },
+    {
+      "name": "blocks",
+      "description": "Users the authenticated user has blocked."
+    },
+    {
+      "name": "observations",
+      "description": "Taxon media (images) served from a GBIF-backed cache."
+    },
+    {
+      "name": "feed",
+      "description": "The user's content discovery feed."
+    }
+  ],
+  "paths": {
+    "/api/v1/usage-statistics-consent": {
+      "get": {
+        "tags": [
+          "usage-statistics-consent"
+        ],
+        "summary": "Get the usage statistics consent of the account",
+        "description": "Returns the last answer recorded for the account of the bearer token, with its time. An account that never answered gets the status NOT_ANSWERED and no time, not a 404. Allowed to any authenticated caller, whatever its roles. Single resource: no pagination and no order.",
+        "operationId": "getUsageStatisticsConsent",
+        "responses": {
+          "200": {
+            "description": "The answer of the account.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStatisticsConsentDtoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "usage-statistics-consent"
+        ],
+        "summary": "Record the usage statistics consent of the account",
+        "description": "Replaces the answer of the account of the bearer token and sets its time from the server clock. Idempotent: the same answer sent again succeeds and only moves the time. Returns the stored answer. Allowed to any authenticated caller, whatever its roles.",
+        "operationId": "recordUsageStatisticsConsent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordUsageStatisticsConsentDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The stored answer.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStatisticsConsentDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is missing, is not valid JSON, or has no boolean `accepted`. The stored answer is unchanged.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token."
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{id}": {
+      "get": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Get a quiz by id",
+        "description": "Returns a single quiz with its species, if the caller may read it: GLOBAL and official quizzes, the caller's own quizzes, FRIEND quizzes of an accepted friend and system-generated quizzes assigned to the caller. Requires authentication; the public read of a quiz is getQuizDetail.",
+        "operationId": "getQuiz",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the quiz.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested quiz.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDtoOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No quiz with this id, or the quiz is not visible to the caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Edit a quiz",
+        "description": "Replaces the name, the visibility and the species of a quiz. Only its author, with the USER role, can edit it. The body replaces the whole list of species: a species or a pinned observation left out of the body is removed from the quiz. The id, the author, the type, the language and the creation time never change, and body fields other than the three above are ignored. The rules of the creation apply to the body, after the check of the caller. When two edits overlap, the last one wins. The answer is a single quiz: no pagination and no order apply.",
+        "operationId": "updateQuiz",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the quiz.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuizDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The edited quiz, its species in the order of the body.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid quiz payload. The quiz is unchanged.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller has no USER role, or can read the quiz but is not its author. An official or a system-generated quiz has no author who can change it. The quiz is unchanged.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "QUIZ_NOT_FOUND: no quiz with this id, or the quiz is not visible to the caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The visibility of the quiz could not be decided (for example, friends could not be resolved).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Delete a quiz",
+        "description": "Deletes a quiz for good, with its species, the likes of every user on it and the progressions of every player on it. The recorded games are kept, without the name of the quiz. Only the author of the quiz, with the USER role, can delete it. No pagination and no order apply.",
+        "operationId": "deleteQuiz",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the quiz.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The quiz is deleted."
+          },
+          "401": {
+            "description": "No valid token.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller has no USER role, or can read the quiz but is not its author. An official or a system-generated quiz has no author who can change it. The quiz is unchanged.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "QUIZ_NOT_FOUND: no quiz with this id, or the quiz is not visible to the caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The visibility of the quiz could not be decided (for example, friends could not be resolved).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxons": {
+      "post": {
+        "tags": [
+          "taxa"
+        ],
+        "summary": "Register a taxon",
+        "description": "Registers one taxon of the Catalogue of Life outside of the referential ingestion. The rank is stored in lowercase. Admin only.",
+        "operationId": "registerTaxon",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxonDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The registered taxon.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterTaxonResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A taxon with this id already exists.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes": {
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Create a quiz",
+        "description": "Registers a user-authored quiz owned by the authenticated user. The language of the quiz is the first language of the `Accept-Language` header, region and script ignored; without a usable header the quiz has no language. A `language` field in the body is ignored.",
+        "operationId": "createQuiz",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages of the author, as a BCP 47 weighted list. The first one becomes the language of the quiz. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuizDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created quiz.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid quiz payload.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{id}/game-photos": {
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Get the photos of a game on a quiz",
+        "description": "Random photos for one game: for each species of the quiz, up to photosPerSpecies stored photos, one per observation, each with its credit and its licence. The photos listed in `seen` are served last, the oldest seen first. Public, under the read rule of getQuizDetail. A POST because the seen ids do not fit in a URL: the request writes nothing, stores nothing about the caller and never asks GBIF.",
+        "operationId": "getQuizGamePhotos",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the quiz.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizGamePhotosDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The photos, one entry per species of the quiz.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizGamePhotosDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_GAME_PHOTOS_REQUEST: photosPerSpecies outside 1 to 6, or more than 500 seen ids for one species.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No quiz with this id, or the quiz is not visible to the caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The visibility of the quiz could not be decided (for example, friends could not be resolved).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-likes": {
+      "get": {
+        "tags": [
+          "quiz-likes"
+        ],
+        "summary": "List liked quizzes",
+        "description": "Returns the raw list of likes the authenticated user has placed on quizzes: not paginated, without quiz payload, order not guaranteed. To browse liked quizzes, use the quiz search with `liked=true`.",
+        "operationId": "getLikedQuizzes",
+        "responses": {
+          "200": {
+            "description": "The user's likes.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserQuizLikeDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "quiz-likes"
+        ],
+        "summary": "Like a quiz",
+        "description": "Records a like from the authenticated user on a quiz. Only a quiz the caller can see may be liked: GLOBAL, the caller's own, or FRIEND of an accepted friend.",
+        "operationId": "likeQuiz",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LikeQuizDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created like.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizLikeDtoOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The quiz is already liked.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No quiz with this id is visible to the caller (unknown or not visible).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-games": {
+      "get": {
+        "tags": [
+          "quiz-games"
+        ],
+        "summary": "List played quiz games",
+        "description": "Returns a page of the authenticated user's games, completed and abandoned, the latest end time first, then by id. `status` restricts the page and its totals to the games that ended in one status, and combines with `quizId`. Each game carries the name and a photo of its quiz when the user can still read it.",
+        "operationId": "getQuizGameHistory",
+        "parameters": [
+          {
+            "name": "quizId",
+            "in": "query",
+            "description": "When set, restrict the history to this quiz.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "When set, restrict the history to the games that ended in this status.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "The terminal state a recorded quiz game ended in.",
+              "enum": [
+                "COMPLETED",
+                "ABANDONED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Page size, clamped to 1..100.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the user's recorded games.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizGameHistoryPageDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`status` is neither COMPLETED nor ABANDONED."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "quiz-games"
+        ],
+        "summary": "Record a played quiz game",
+        "description": "Records a completed or abandoned game of the authenticated user, under the game id chosen by the client. Sending the same id again records nothing and answers 200 with the game first recorded. A game has no score.",
+        "operationId": "recordQuizGame",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordUserQuizGameDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The game was recorded.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizGameDtoOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "This user already recorded this game id: the game first recorded, unchanged.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizGameDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid game: INVALID_GAME, INVALID_GAME_ERRORS or UNKNOWN_QUIZ_SPECIES.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No quiz has this id (QUIZ_NOT_FOUND).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another user already recorded this game id (GAME_ID_CONFLICT).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observations/taxa/{taxonId}/ingest": {
+      "post": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Ingest observations for a taxon",
+        "description": "Forces a best-effort pre-warm of a taxon's media cache from GBIF. Admin only.",
+        "operationId": "ingestTaxonObservations",
+        "parameters": [
+          {
+            "name": "taxonId",
+            "in": "path",
+            "description": "Catalogue of Life id of the taxon.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3W7ZK"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of observations to ingest.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 10
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many observations were ingested.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestObservationsDtoOut"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "GBIF is unavailable (GBIF_UNAVAILABLE).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friend-requests": {
+      "post": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "Send a friend request",
+        "description": "Sends a friend request from the authenticated user to another user.",
+        "operationId": "sendFriendRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendFriendRequestDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created, still-pending friendship.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendshipDtoOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A friendship or pending request already exists between the two users.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friend-requests/{id}/response": {
+      "post": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "Respond to a friend request",
+        "description": "Accepts or declines a pending friend request the authenticated user received.",
+        "operationId": "respondToFriendRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the friendship to respond to.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondToFriendRequestDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated friendship.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendshipDtoOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller is not the recipient of this request.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such friend request.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request is no longer pending.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedback": {
+      "post": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "Send a feedback",
+        "description": "Stores a feedback, then forwards it to the issue tracker of the project in the background. The answer does not wait for the forwarding and returns nothing: a stored feedback cannot be read back. Open to every caller, without a token or with a valid one, whatever its roles; an invalid or expired token is refused. The account of a token is never kept; its email is kept only when `contactAllowed` is true. Limited to 5 requests per hour, per account for a caller with a token and per client address otherwise; a refused request counts. Not idempotent: the same body sent twice is two feedbacks. No pagination and no order.",
+        "operationId": "submitFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitFeedbackDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The feedback is stored and will be forwarded."
+          },
+          "400": {
+            "description": "The body is missing, is not a JSON object, lacks a field or holds a value outside the allowed ones. The message names every refused field. Nothing is stored.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The bearer token is invalid or expired."
+          },
+          "429": {
+            "description": "Too many requests from this account or this client address. Nothing is stored.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "style": "simple",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks": {
+      "get": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "List blocked users",
+        "description": "Returns the users the authenticated user has blocked.",
+        "operationId": "getBlockedUsers",
+        "responses": {
+          "200": {
+            "description": "The user's active blocks.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BlockDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Block a user",
+        "description": "Blocks another user on behalf of the authenticated user.",
+        "operationId": "blockUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockUserDtoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created block.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockDtoOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The user is already blocked.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user-profiles/{id}": {
+      "get": {
+        "tags": [
+          "user-profiles"
+        ],
+        "summary": "Get the public profile of a user",
+        "description": "Returns the id, the username, the member-since date and the avatar address of an account. The endpoint is public: it answers the same content to an anonymous caller and to an authenticated one, whatever their roles, and never carries the email, the given name, the family name or the roles. The response is a single object and is not paginated. An account without an avatar gets one generated by this read, and `avatarUrl` is null when the avatar could not be generated: this never fails the read. An id that no account has, the id of a deleted account and an id that is not a valid account id all answer `404`.",
+        "operationId": "getUserProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the account.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The public profile of the user.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDtoOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No profile is recorded for this id (USER_PROFILE_NOT_FOUND).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The profile could not be read (USER_PROFILE_LOOKUP_FAILED).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user-profiles/{id}/avatar": {
+      "get": {
+        "tags": [
+          "user-profiles"
+        ],
+        "summary": "Get the avatar image of a user",
+        "description": "Returns the avatar of an account as an SVG image. The endpoint is public: it answers the same image to an anonymous caller and to an authenticated one, whatever their roles. The response is a single image and is not paginated. An account without an avatar gets one generated by this read; the image is then kept and every later read answers the same one. With `v` equal to the current revision of the image, as in the `avatarUrl` of a profile, the response may be cached for one year without asking again (`Cache-Control: public, max-age=31536000, immutable`). Without `v`, or with another value, the response carries the current image and `Cache-Control: no-cache`. An id that no account has, the id of a deleted account and an id that is not a valid account id all answer `404`.",
+        "operationId": "getUserAvatar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the account.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "description": "Revision of the image, as given by the `avatarUrl` of a profile. It only decides how long the response may be cached: the image is always the current one.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The avatar image of the user.",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No profile is recorded for this id (USER_PROFILE_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The user has no avatar and none could be generated (USER_AVATAR_GENERATION_FAILED), or the stored data could not be read (USER_PROFILE_LOOKUP_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/user-profiles/me": {
+      "get": {
+        "tags": [
+          "user-profiles"
+        ],
+        "summary": "Get the authenticated user's profile",
+        "description": "Returns the id, the username, the member-since date and the avatar address of the user bound to the bearer token, whatever their roles. The response is a single object and is not paginated. A user without an avatar gets one generated by this read. When no profile is stored for the user, the username is the one of the token and `memberSince` and `avatarUrl` are null. `avatarUrl` is also null when the avatar could not be generated: this never fails the read.",
+        "operationId": "getOwnUserProfile",
+        "responses": {
+          "200": {
+            "description": "The authenticated user's profile.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnUserProfileDtoOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The request carries no valid token."
+          },
+          "500": {
+            "description": "The profile could not be read (USER_PROFILE_LOOKUP_FAILED).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxons/{id}": {
+      "get": {
+        "tags": [
+          "taxa"
+        ],
+        "summary": "Get a taxon by id",
+        "description": "Returns a taxon and its classification by its Catalogue of Life id.",
+        "operationId": "getTaxon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Catalogue of Life id of the taxon.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3W7ZK"
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for vernacular names, as a BCP 47 weighted list. A name is served in the first requested language that has one, else in English, else it is null. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested taxon.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonDtoOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No taxon with this id.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxons/search": {
+      "get": {
+        "tags": [
+          "taxa"
+        ],
+        "summary": "Search registered taxa by name",
+        "description": "Finds species by their canonical scientific name, their vernacular names in the requested languages and their English names, ignoring case and accents. All the words of the term must be in the same name, either as word beginnings or, when a word has at least 3 characters, as fragments. Sorted by match quality (exact name, name beginning, word beginnings, fragments), then shortest matching name, canonical name and id. Each result carries at most one preview image from the cache. The search never waits for GBIF: a result without image can be PENDING, then getTaxaPreviews serves its image. Authenticated, no specific role.",
+        "operationId": "searchTaxons",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search term, at least 2 characters after trimming.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "coquelicot"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Page size (clamped to 1..100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "excludeTaxonIds",
+            "in": "query",
+            "description": "Taxon ids to leave out of the results, at most 10. They are removed before pagination, so `totalElements` counts what remains. Unknown ids are ignored.",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "includePreview",
+            "in": "query",
+            "description": "Attach a preview image and its status to each result, and fetch missing images in the background. False: no image is read or fetched.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for vernacular names, as a BCP 47 weighted list. A name is served in the first requested language that has one, else in English, else it is null. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of matching taxa; empty when nothing matches.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonSearchPageDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`q` is shorter than 2 characters after trimming, more than 10 taxa are excluded, or an excluded id is not a taxon id.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Check that the API can serve requests",
+        "description": "Answers 204 without a body when the API process handles requests and the database answers a minimal read. Answers 503 when the database cannot be reached or does not answer within 2 seconds. The result of the read is reused for at most 2 seconds. It calls no other service, so it says nothing about the authentication server. Public: no token is needed, and a token that is sent is checked like on any route. No parameter, no pagination and no order.",
+        "operationId": "getStatus",
+        "responses": {
+          "204": {
+            "description": "The API and its database answer."
+          },
+          "401": {
+            "description": "A bearer token was sent and is not valid."
+          },
+          "503": {
+            "description": "The database does not answer (SERVICE_UNAVAILABLE).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{id}/detail": {
+      "get": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Get the detail of a quiz",
+        "description": "Public read of the detail of a quiz: the quiz, its author name, and per species its names and up to three observations, each with one reusable image, the date, the local time, the country code, the place name and the publishing institution. Bounded by visibility: GLOBAL and official quizzes for anyone, plus, for a signed-in caller, their own quizzes, FRIEND quizzes of an accepted friend and system-generated quizzes assigned to them. A species whose images are still being fetched is PENDING: call again a few seconds later.",
+        "operationId": "getQuizDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the quiz.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for vernacular names, as a BCP 47 weighted list. A name is served in the first requested language that has one, else in English, else it is null. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The quiz detail.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDetailDtoOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No quiz with this id, or the quiz is not visible to the caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The visibility of the quiz could not be decided (for example, friends could not be resolved).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/search": {
+      "get": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Search quizzes",
+        "description": "Filters quizzes by name (word-based full-text search), visibility, type (USER_REGISTERED/EDITORIAL/SYSTEM_GENERATED), author, species and creation date, with whitelisted sorting (including POPULARITY and PLANT_COUNT) and offset pagination. Results are bounded by visibility: GLOBAL to anyone, plus the caller's own quizzes and FRIEND-visible quizzes of the caller's friends. Without `sort`, `liked=true` uses LIKED_AT DESC, a name search is ranked by relevance and any other search uses CREATED_AT DESC.",
+        "operationId": "searchQuizzes",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Word-based full-text match on the quiz title or author username (prefixes, accent- and case-insensitive; every word must match within the title, or within the username); ranked by relevance, title matches first, unless `sort` is given. Official quizzes have no author name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "description": "Exact visibility filter (GLOBAL/UNLISTED/FRIEND/PRIVATE); still authz-bounded.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Quiz type filter. USER_REGISTERED: created by a player (community). EDITORIAL: official Plantaludum quiz, always GLOBAL. SYSTEM_GENERATED: personal quiz generated for one user, never listed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "USER_REGISTERED: created by a player (community). EDITORIAL: official Plantaludum quiz, always GLOBAL. SYSTEM_GENERATED: personal quiz generated for one user, never listed.",
+              "enum": [
+                "USER_REGISTERED",
+                "EDITORIAL",
+                "SYSTEM_GENERATED"
+              ]
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "description": "Filter by author user id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "taxonId",
+            "in": "query",
+            "description": "Only quizzes containing this taxon id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdAfter",
+            "in": "query",
+            "description": "Only quizzes created at or after this timestamp.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "createdBefore",
+            "in": "query",
+            "description": "Only quizzes created at or before this timestamp.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort field. Absent: LIKED_AT with `liked=true`, relevance when `name` is given, otherwise CREATED_AT. POPULARITY = completed games; PLANT_COUNT = distinct species; LIKED_AT = when the caller liked the quiz, only with `liked=true`. Ties: created_at in the same direction, then id ascending.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Sort field. Absent: relevance when `name` is given, otherwise CREATED_AT. POPULARITY = completed games; PLANT_COUNT = distinct species. LIKED_AT = when the caller liked the quiz, only with `liked=true` (its default order). Ties: created_at in the same direction, then id ascending.",
+              "enum": [
+                "NAME",
+                "CREATED_AT",
+                "POPULARITY",
+                "PLANT_COUNT",
+                "LIKED_AT"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Sort direction, applied to an explicit `sort` only; normalized to DESC when `sort` is absent (the default order is fixed).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "DESC",
+              "enum": [
+                "ASC",
+                "DESC"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Page size (clamped to 100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "includeTaxonPreview",
+            "in": "query",
+            "description": "Attach one cached preview image per taxon (cache-only, best-effort, no GBIF fetch).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeTaxon",
+            "in": "query",
+            "description": "Attach taxon details per species (best-effort; unregistered taxa are skipped).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeAuthor",
+            "in": "query",
+            "description": "Attach the author's username (`authorName`) to each quiz. Default false. Only community (USER_REGISTERED) quizzes whose author is known get a name; it stays null for official and system quizzes and for unknown authors.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "liked",
+            "in": "query",
+            "description": "Only the quizzes the caller has liked, still bounded by visibility. Requires an authenticated caller (401 otherwise). Default false.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for vernacular names, as a BCP 47 weighted list. A name is served in the first requested language that has one, else in English, else it is null. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of matching quizzes.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizSearchPageDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`sort=LIKED_AT` without `liked=true`.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`liked=true` or `sort=LIKED_AT` without an authenticated caller.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-statistics": {
+      "get": {
+        "tags": [
+          "quiz-statistics"
+        ],
+        "summary": "Get the play statistics",
+        "description": "Returns the number of games the authenticated user completed, and the number of games they completed on each day of the current week. The week is the seven days from Monday to Sunday that contain the time of the request in the requested time zone, and a game counts on the day of its end time in that time zone. Abandoned games never count. The response is a single object and is not paginated; the days are in calendar order.",
+        "operationId": "getQuizStatistics",
+        "parameters": [
+          {
+            "name": "timeZone",
+            "in": "query",
+            "description": "IANA time zone identifier used to build the week and to place each game on a day. UTC when absent.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/Paris"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's play statistics.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizStatisticsDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The time zone is not a known identifier (INVALID_TIME_ZONE).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The request carries no valid token."
+          },
+          "403": {
+            "description": "The user does not have the USER role."
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-statistics/{userId}": {
+      "get": {
+        "tags": [
+          "quiz-statistics"
+        ],
+        "summary": "Get the play statistics of a user",
+        "description": "Returns the number of games a user completed, and the number of games they completed on each day of the current week, with the same content and the same week rules as the statistics of the authenticated user. The endpoint is public: it answers the same content to an anonymous caller and to an authenticated one, whatever their roles. It carries no game, no quiz and no mistake. The response is a single object and is not paginated; the days are in calendar order. A user without a recorded profile answers `404`: an id that no account has, a deleted account, or an id that is not a valid account id.",
+        "operationId": "getUserQuizStatistics",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "Id of the user.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          {
+            "name": "timeZone",
+            "in": "query",
+            "description": "IANA time zone identifier used to build the week and to place each game on a day. UTC when absent.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/Paris"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The play statistics of the user.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserQuizStatisticsDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The time zone is not a known identifier (INVALID_TIME_ZONE).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No profile is recorded for this user (USER_PROFILE_NOT_FOUND).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The profile or the games could not be read (USER_PROFILE_LOOKUP_FAILED, QUIZ_STATISTICS_LOOKUP_FAILED).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-progression": {
+      "get": {
+        "tags": [
+          "quiz-progression"
+        ],
+        "summary": "List quiz progression",
+        "description": "Returns the authenticated user's progression, optionally filtered to one quiz.",
+        "operationId": "getQuizProgression",
+        "parameters": [
+          {
+            "name": "quizId",
+            "in": "query",
+            "description": "When set, restrict progression to this quiz.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's progression entries.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserQuizProgressionDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observations/taxa/{taxonId}/images": {
+      "get": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "List images for a taxon",
+        "description": "Returns cached images for a taxon, topping up from GBIF when the cache is thin. An unknown taxon yields an empty list rather than a 404.",
+        "operationId": "getTaxonImages",
+        "parameters": [
+          {
+            "name": "taxonId",
+            "in": "path",
+            "description": "Catalogue of Life id of the taxon.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3W7ZK"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of images to return.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            },
+            "example": 12
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Images for the taxon (possibly empty).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observations/taxa/previews": {
+      "get": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Get the preview images of several taxa",
+        "description": "Follow-up of a species search whose items are PENDING: the cached preview image of each taxon, or whether one is still being fetched. It reads the cache only, never calls GBIF and never queues a fetch. One entry per distinct id, in the order of first appearance; an unknown id is UNAVAILABLE. Authenticated, no specific role.",
+        "operationId": "getTaxaPreviews",
+        "parameters": [
+          {
+            "name": "taxonIds",
+            "in": "query",
+            "description": "Catalogue of Life ids, 1 to 20 distinct ones; blank and repeated values are ignored.",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "example": "3W7ZK"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry per distinct taxon id.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxonPreviewDtoOut"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No id, or more than 20 distinct ids.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid token.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observations/random-images": {
+      "get": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "Draw random photos of distinct species",
+        "description": "Displayable photos drawn at random from the stored observations, at most one per species, each with its credit and licence. No pagination and no stable order: two calls usually differ. The list is shorter, or empty, when fewer species have a displayable photo. It reads the stored photos only, never calls GBIF and never queues a fetch. Public: no token is needed. Rate limited per client address.",
+        "operationId": "getRandomImages",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Number of photos, 1 to 20.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 8
+            },
+            "example": 8
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most `limit` photos of distinct species.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MediaDtoOut"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A limit outside 1 to 20 (VALIDATION_ERROR).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this client address (TOO_MANY_REQUESTS). The `Retry-After` header gives the seconds to wait.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "style": "simple",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/observations/photo-sources": {
+      "get": {
+        "tags": [
+          "observations"
+        ],
+        "summary": "List the GBIF datasets of the displayable photos",
+        "description": "The GBIF datasets that at least one stored displayable photo comes from, so that they can be cited. A dataset that has not been read from GBIF yet is listed with its key and its GBIF address only. The list follows the stored photos with a delay of up to one hour. Paginated with `page` and `size`; a value out of range is brought back into range, so no parameter value is refused, and a page after the last one is empty. Default order: title without regard to case, then dataset key, the datasets without a title last. It reads stored data only and never calls GBIF. Public: no token is needed, and the content is the same with one. Rate limited per client address.",
+        "operationId": "getPhotoSources",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index; a negative value is read as 0.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "example": 0
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Page size, 1 to 100; a value out of range is brought back into it.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            },
+            "example": 20
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of sources, possibly empty.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoSourcePageDtoOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this client address (TOO_MANY_REQUESTS). The `Retry-After` header gives the seconds to wait.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "style": "simple",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friends": {
+      "get": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "List friends",
+        "description": "Returns the accepted friendships of the authenticated user.",
+        "operationId": "getFriends",
+        "responses": {
+          "200": {
+            "description": "The user's accepted friendships.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FriendshipDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friends/{userId}/status": {
+      "get": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "Check friendship status",
+        "description": "Reports whether the authenticated user and another user are accepted friends.",
+        "operationId": "getFriendshipStatus",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "Id of the other user.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The friendship status between the two users.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreFriendsDtoOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friends/pending": {
+      "get": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "List pending friend requests",
+        "description": "Returns the friend requests awaiting the authenticated user's response.",
+        "operationId": "getPendingFriendRequests",
+        "responses": {
+          "200": {
+            "description": "The user's pending friend requests.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FriendshipDtoOut"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feed": {
+      "get": {
+        "tags": [
+          "feed"
+        ],
+        "summary": "Get the user's feed",
+        "description": "Returns a page of feed items. v1 returns quizzes in three language ranks: first the quizzes whose language is one of the languages of `Accept-Language`, then the quizzes in English, then every other quiz, a quiz without a language included. Inside a rank the newest quiz comes first, then the lower id. No quiz is left out because of its language. English counts as requested only when the header names it; without a usable header no language is requested. Bounded by visibility: GLOBAL to anyone, plus the caller's own and friend-visible quizzes. Reachable anonymously (GLOBAL only).",
+        "operationId": "getFeed",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Page size (clamped to 100).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "includeTaxon",
+            "in": "query",
+            "description": "Attach taxon details per quiz species (best-effort; unregistered taxa are skipped).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeTaxonPreview",
+            "in": "query",
+            "description": "Attach one cached preview image per quiz species (cache-only, best-effort, no GBIF fetch).",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeAuthor",
+            "in": "query",
+            "description": "Attach the author's username (`authorName`) to each quiz. Default false. Only community (USER_REGISTERED) quizzes whose author is known get a name; it stays null for official and system quizzes and for unknown authors.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for vernacular names, as a BCP 47 weighted list. A name is served in the first requested language that has one, else in English, else it is null. Never causes a 400. The same languages, at most 3 besides English, set the language ranks of the feed.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of feed items.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPageDtoOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/user/info": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Get the authenticated user",
+        "description": "Returns the profile and roles of the user bound to the bearer token.",
+        "operationId": "getUserInfo",
+        "responses": {
+          "200": {
+            "description": "The authenticated user's profile.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedUser"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quiz-likes/{quizId}": {
+      "delete": {
+        "tags": [
+          "quiz-likes"
+        ],
+        "summary": "Unlike a quiz",
+        "description": "Removes the authenticated user's like from a quiz.",
+        "operationId": "unlikeQuiz",
+        "parameters": [
+          {
+            "name": "quizId",
+            "in": "path",
+            "description": "Id of the quiz to unlike.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The like was removed."
+          },
+          "404": {
+            "description": "The quiz was not liked.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friends/{id}": {
+      "delete": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "Remove a friend",
+        "description": "Removes an accepted friendship of the authenticated user.",
+        "operationId": "removeFriend",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the friendship to remove.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The friendship was removed."
+          },
+          "403": {
+            "description": "The caller is not part of this friendship.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such friendship.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/friend-requests/{id}": {
+      "delete": {
+        "tags": [
+          "friendships"
+        ],
+        "summary": "Cancel a sent friend request",
+        "description": "Cancels a pending friend request the authenticated user sent.",
+        "operationId": "cancelFriendRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Id of the friend request to cancel.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The request was cancelled."
+          },
+          "403": {
+            "description": "The caller is not the sender of this request.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such friend request.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{blockedUserId}": {
+      "delete": {
+        "tags": [
+          "blocks"
+        ],
+        "summary": "Unblock a user",
+        "description": "Removes a block the authenticated user previously placed.",
+        "operationId": "unblockUser",
+        "parameters": [
+          {
+            "name": "blockedUserId",
+            "in": "path",
+            "description": "Id of the user to unblock.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The block was removed."
+          },
+          "404": {
+            "description": "No such block.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "RecordUsageStatisticsConsentDtoIn": {
+        "type": "object",
+        "description": "Request body to record the answer of the account to the usage statistics consent.",
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "description": "true to accept, false to refuse. Must be a JSON boolean.",
+            "example": true
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      },
+      "UsageStatisticsConsentDtoOut": {
+        "type": "object",
+        "description": "The answer of an account to the usage statistics consent.",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "ACCEPTED or REFUSED for the last recorded answer, NOT_ANSWERED when none was recorded.",
+            "enum": [
+              "ACCEPTED",
+              "REFUSED",
+              "NOT_ANSWERED"
+            ]
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the last answer was recorded, set by the server. Null when the status is NOT_ANSWERED."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ApplicationError": {
+        "type": "object",
+        "description": "Error body returned by the API whenever a request fails.",
+        "properties": {
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional structured details keyed by name."
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable, machine-readable error code.",
+            "example": "TAXON_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable error summary.",
+            "example": "Taxon 42 was not found."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "metadata"
+        ]
+      },
+      "QuizSpeciesDtoIn": {
+        "type": "object",
+        "description": "A species entry in a quiz being created.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the species.",
+            "example": "3W7ZK"
+          },
+          "observationIds": {
+            "type": "array",
+            "description": "Observations the author pins to this species; empty means a random taxon media is drawn at play time.",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "observationIds",
+          "taxonId"
+        ]
+      },
+      "UpdateQuizDtoIn": {
+        "type": "object",
+        "description": "Request body to replace the name, the visibility and the species of a quiz.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New display name of the quiz.",
+            "example": "Wildflowers of the Alps"
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Who can see the quiz from now on.",
+            "enum": [
+              "GLOBAL",
+              "UNLISTED",
+              "FRIEND",
+              "PRIVATE"
+            ],
+            "example": "GLOBAL"
+          },
+          "species": {
+            "type": "array",
+            "description": "All the species of the quiz, in author-defined order. The list replaces the stored one, pinned observations included.",
+            "items": {
+              "$ref": "#/components/schemas/QuizSpeciesDtoIn"
+            },
+            "maxItems": 10,
+            "minItems": 4
+          }
+        },
+        "required": [
+          "name",
+          "species",
+          "visibility"
+        ]
+      },
+      "ClassificationDtoOut": {
+        "type": "object",
+        "description": "The Linnaean classification of a taxon; each rank is null when unknown.",
+        "properties": {
+          "kingdom": {
+            "type": "string",
+            "example": "Plantae"
+          },
+          "phylum": {
+            "type": "string"
+          },
+          "clazz": {
+            "type": "string",
+            "description": "The taxonomic class"
+          },
+          "order": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "example": "Asteraceae"
+          },
+          "genus": {
+            "type": "string",
+            "example": "Bellis"
+          }
+        }
+      },
+      "MediaDtoOut": {
+        "type": "object",
+        "description": "A single media item (image) observed for a taxon, sourced from GBIF.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Direct URL to the media.",
+            "example": "https://api.gbif.org/v1/image/...jpg"
+          },
+          "type": {
+            "type": "string",
+            "description": "Media type as reported by GBIF.",
+            "example": "StillImage"
+          },
+          "attributionText": {
+            "type": "string",
+            "description": "Attribution text to display alongside the media.",
+            "example": "© Jane Doe (CC BY 4.0)"
+          },
+          "licenseType": {
+            "type": "string",
+            "description": "License identifier.",
+            "example": "CC_BY_4_0"
+          },
+          "allowsReuse": {
+            "type": "boolean",
+            "description": "Whether the license allows reuse.",
+            "example": true
+          }
+        },
+        "required": [
+          "allowsReuse",
+          "attributionText",
+          "licenseType",
+          "type",
+          "url"
+        ]
+      },
+      "QuizDtoOut": {
+        "type": "object",
+        "description": "A quiz, either user-registered or system-generated.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique quiz id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the quiz.",
+            "example": "Wildflowers of the Alps"
+          },
+          "type": {
+            "type": "string",
+            "description": "USER_REGISTERED: created by a player (community). EDITORIAL: official Plantaludum quiz, always GLOBAL. SYSTEM_GENERATED: personal quiz generated for one user, never listed.",
+            "enum": [
+              "USER_REGISTERED",
+              "EDITORIAL",
+              "SYSTEM_GENERATED"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Who can see the quiz.",
+            "enum": [
+              "GLOBAL",
+              "UNLISTED",
+              "FRIEND",
+              "PRIVATE"
+            ],
+            "example": "GLOBAL"
+          },
+          "author": {
+            "type": "string",
+            "description": "Author id; set only for USER_REGISTERED quizzes (null for SYSTEM_GENERATED)."
+          },
+          "assignedTo": {
+            "type": "string",
+            "description": "Recipient user id; set only for SYSTEM_GENERATED quizzes (null for USER_REGISTERED)."
+          },
+          "species": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizSpeciesDtoOut"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the quiz was created."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the quiz was last updated."
+          },
+          "authorName": {
+            "type": "string",
+            "description": "Username of the quiz author; only when includeAuthor=true and the author is a registered user known to the profile mirror. Null otherwise (official or system quizzes, unknown author, or includeAuthor absent).",
+            "example": "instelce"
+          },
+          "language": {
+            "type": "string",
+            "description": "ISO 639-3 code of the language of `name`, or null when it is not known. For a USER_REGISTERED quiz it is the first language of the `Accept-Language` header of the request that created the quiz.",
+            "example": "fra"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "name",
+          "species",
+          "type",
+          "updatedAt",
+          "visibility"
+        ]
+      },
+      "QuizSpeciesDtoOut": {
+        "type": "object",
+        "description": "A species entry of a quiz.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the species.",
+            "example": "3W7ZK"
+          },
+          "observationIds": {
+            "type": "array",
+            "description": "Observations pinned to this species; empty means media is drawn at play time.",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "preview": {
+            "$ref": "#/components/schemas/MediaDtoOut",
+            "description": "One cached preview image for this taxon. Only populated on search when `includeTaxonPreview=true`, and null when the taxon has no cached reusable media."
+          },
+          "taxon": {
+            "$ref": "#/components/schemas/QuizTaxonDtoOut",
+            "description": "Taxon details for this species. Only populated on search when `includeTaxon=true`, and null when the taxon is not registered."
+          }
+        },
+        "required": [
+          "observationIds",
+          "taxonId"
+        ]
+      },
+      "QuizTaxonDtoOut": {
+        "type": "object",
+        "description": "Lightweight taxon details attached to a quiz species.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "scientificName": {
+            "type": "string",
+            "description": "Canonical scientific name.",
+            "example": "Bellis perennis"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/ClassificationDtoOut"
+          },
+          "vernacularName": {
+            "type": "string",
+            "description": "Preferred French vernacular name; null when none is known (clients fall back to the scientific name).",
+            "example": "Pâquerette"
+          }
+        },
+        "required": [
+          "classification",
+          "id",
+          "scientificName"
+        ]
+      },
+      "ClassificationDtoIn": {
+        "type": "object",
+        "description": "The Linnaean classification of a taxon to register; each rank is null when unknown.",
+        "properties": {
+          "kingdom": {
+            "type": "string",
+            "example": "Plantae"
+          },
+          "phylum": {
+            "type": "string"
+          },
+          "clazz": {
+            "type": "string",
+            "description": "The taxonomic class"
+          },
+          "order": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "example": "Asteraceae"
+          },
+          "genus": {
+            "type": "string",
+            "example": "Bellis"
+          }
+        }
+      },
+      "ScientificNameDtoIn": {
+        "type": "object",
+        "description": "A taxon's scientific name in its various forms.",
+        "properties": {
+          "full": {
+            "type": "string",
+            "description": "Full scientific name including authorship.",
+            "example": "Bellis perennis L."
+          },
+          "canonical": {
+            "type": "string",
+            "description": "Canonical name without authorship.",
+            "example": "Bellis perennis"
+          },
+          "authorship": {
+            "type": "string",
+            "description": "Naming authorship, when known.",
+            "example": "L."
+          }
+        },
+        "required": [
+          "canonical",
+          "full"
+        ]
+      },
+      "TaxonDtoIn": {
+        "type": "object",
+        "description": "Request body to register a taxon of the Catalogue of Life.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "scientificName": {
+            "$ref": "#/components/schemas/ScientificNameDtoIn"
+          },
+          "rank": {
+            "type": "string",
+            "description": "Catalogue of Life rank. Stored in lowercase; the taxon search only returns species.",
+            "example": "species"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the closest accepted parent, when registered.",
+            "example": "3W7Z4"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/ClassificationDtoIn",
+            "description": "Linnaean classification names; a rank of the six is completed with the taxon's own name."
+          },
+          "vernacularName": {
+            "type": "string",
+            "description": "French vernacular name, stored as the taxon's preferred French name. Registration never looks a name up.",
+            "example": "Coquelicot"
+          }
+        },
+        "required": [
+          "id",
+          "rank",
+          "scientificName"
+        ]
+      },
+      "RegisterTaxonResponse": {
+        "type": "object",
+        "description": "Result of registering a taxon.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Catalogue of Life id of the registered taxon.",
+            "example": "3W7ZK"
+          },
+          "taxonDto": {
+            "$ref": "#/components/schemas/TaxonDtoIn"
+          }
+        },
+        "required": [
+          "id",
+          "taxonDto"
+        ]
+      },
+      "CreateQuizDtoIn": {
+        "type": "object",
+        "description": "Request body to create a user-registered quiz.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Display name of the quiz.",
+            "example": "Wildflowers of the Alps"
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Who can see the quiz.",
+            "enum": [
+              "GLOBAL",
+              "UNLISTED",
+              "FRIEND",
+              "PRIVATE"
+            ],
+            "example": "GLOBAL"
+          },
+          "species": {
+            "type": "array",
+            "description": "Species that make up the quiz, in author-defined order.",
+            "items": {
+              "$ref": "#/components/schemas/QuizSpeciesDtoIn"
+            },
+            "maxItems": 10,
+            "minItems": 4
+          }
+        },
+        "required": [
+          "name",
+          "species",
+          "visibility"
+        ]
+      },
+      "QuizGamePhotosDtoIn": {
+        "type": "object",
+        "description": "Request for the photos of one game on a quiz.",
+        "properties": {
+          "photosPerSpecies": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Photos wanted for each species of the quiz.",
+            "example": 6,
+            "maximum": 6,
+            "minimum": 1
+          },
+          "seen": {
+            "type": "array",
+            "description": "Photos the player has already seen, per species. Optional. These photos are served last. A species outside the quiz and an unknown photo id are ignored.",
+            "items": {
+              "$ref": "#/components/schemas/SeenPhotosDtoIn"
+            }
+          }
+        },
+        "required": [
+          "photosPerSpecies",
+          "seen"
+        ]
+      },
+      "SeenPhotosDtoIn": {
+        "type": "object",
+        "description": "The photos of one species that a player has already seen.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the species.",
+            "example": "3W7ZK"
+          },
+          "photoIds": {
+            "type": "array",
+            "description": "Ids of the photos seen (the id of their observation), from the oldest seen to the latest; 500 at most.",
+            "example": [
+              201,
+              305
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        },
+        "required": [
+          "photoIds",
+          "taxonId"
+        ]
+      },
+      "QuizGamePhotosDtoOut": {
+        "type": "object",
+        "description": "The photos of one game: one entry per species of the quiz, in the quiz order. Not paginated.",
+        "properties": {
+          "species": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuizGameSpeciesPhotosDtoOut"
+            }
+          }
+        },
+        "required": [
+          "species"
+        ]
+      },
+      "QuizGameSpeciesPhotosDtoOut": {
+        "type": "object",
+        "description": "The photos drawn for one species.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the species.",
+            "example": "3W7ZK"
+          },
+          "photos": {
+            "type": "array",
+            "description": "Photos drawn at random, one per observation, those never seen first; then the seen ones, the oldest seen first. Fewer than asked when the species has fewer stored photos, and empty when it has none.",
+            "items": {
+              "$ref": "#/components/schemas/SpeciesObservationDtoOut"
+            }
+          }
+        },
+        "required": [
+          "photos",
+          "taxonId"
+        ]
+      },
+      "SpeciesImageDtoOut": {
+        "type": "object",
+        "description": "A reuse-permitting image with its credit.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Direct URL to the image.",
+            "example": "https://inaturalist-open-data.s3.amazonaws.com/photos/1/original.jpg"
+          },
+          "attributionText": {
+            "type": "string",
+            "description": "Attribution text to display alongside the image.",
+            "example": "Alex — CC_BY_NC"
+          },
+          "licenseType": {
+            "type": "string",
+            "description": "License identifier.",
+            "example": "CC_BY_NC"
+          },
+          "rightsHolder": {
+            "type": "string",
+            "description": "Rights holder of the image (its creator when the source names no rights holder), when known."
+          }
+        },
+        "required": [
+          "attributionText",
+          "licenseType",
+          "url"
+        ]
+      },
+      "SpeciesObservationDtoOut": {
+        "type": "object",
+        "description": "One observation of a species: one displayable image and where and when it was taken.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Observation id.",
+            "example": 201
+          },
+          "image": {
+            "$ref": "#/components/schemas/SpeciesImageDtoOut"
+          },
+          "eventDate": {
+            "type": "string",
+            "description": "Date of the observation (ISO 8601).",
+            "example": "2021-05-21"
+          },
+          "eventTime": {
+            "type": "string",
+            "description": "Local time at the place of observation (HH:mm:ss), without offset; often absent.",
+            "example": "10:59:13"
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 code; clients localise the country name.",
+            "example": "ES"
+          },
+          "locality": {
+            "type": "string",
+            "description": "Most precise place name, in the language of the source, never translated.",
+            "example": "Marroquina, 28030 Madrid, España"
+          },
+          "institutionCode": {
+            "type": "string",
+            "description": "Institution that published the record.",
+            "example": "iNaturalist"
+          }
+        },
+        "required": [
+          "eventDate",
+          "id",
+          "image"
+        ]
+      },
+      "LikeQuizDtoIn": {
+        "type": "object",
+        "description": "Request body to like a quiz.",
+        "properties": {
+          "quizId": {
+            "type": "string",
+            "description": "Id of the quiz to like.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          }
+        },
+        "required": [
+          "quizId"
+        ]
+      },
+      "UserQuizLikeDtoOut": {
+        "type": "object",
+        "description": "A user's like on a quiz.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique like id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Id of the user who liked the quiz."
+          },
+          "quizId": {
+            "type": "string",
+            "description": "Id of the liked quiz."
+          },
+          "likedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the like was recorded."
+          }
+        },
+        "required": [
+          "id",
+          "likedAt",
+          "quizId",
+          "userId"
+        ]
+      },
+      "GameSettingsDto": {
+        "type": "object",
+        "description": "The settings a game was played with.",
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "The level of a game. CUSTOM stands for advanced settings.",
+            "enum": [
+              "DISCOVERY",
+              "INTERMEDIATE",
+              "EXPERT",
+              "CUSTOM"
+            ]
+          },
+          "plantCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of plants really played: 4 at least, and at most the species of the quiz.",
+            "example": 8
+          },
+          "photosPerQuestion": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Photos shown per question, from 1 to 3.",
+            "example": 2
+          },
+          "names": {
+            "type": "string",
+            "description": "The names of the plants shown in the answers of a game.",
+            "enum": [
+              "BOTH",
+              "COMMON",
+              "SCIENTIFIC"
+            ]
+          },
+          "timeLimitSeconds": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Time limit per question in seconds; null without a limit.",
+            "example": 20
+          }
+        },
+        "required": [
+          "level",
+          "names",
+          "photosPerQuestion",
+          "plantCount"
+        ]
+      },
+      "RecordUserQuizGameDtoIn": {
+        "type": "object",
+        "description": "Request body to record a played quiz game.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the game, a UUID chosen by the client. Sending the same id again records nothing new.",
+            "example": "5f0c1f0e-3d0a-4c58-9c55-0d8a7c0f6f11"
+          },
+          "quizId": {
+            "type": "string",
+            "description": "Id of the quiz that was played.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "status": {
+            "type": "string",
+            "description": "The terminal state a recorded quiz game ended in.",
+            "enum": [
+              "COMPLETED",
+              "ABANDONED"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettingsDto"
+          },
+          "questionCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of questions of the game, at most two per plant played.",
+            "example": 16
+          },
+          "rightAnswerCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of right answers.",
+            "example": 13
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Play duration in seconds.",
+            "example": 180
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game started, as an instant in UTC.",
+            "example": "2026-07-06T10:00:00Z"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game finished, as an instant in UTC.",
+            "example": "2026-07-06T10:03:00Z"
+          },
+          "errors": {
+            "type": "array",
+            "description": "Questions not found, in the order of the game. Optional: empty by default, for a flawless game.",
+            "items": {
+              "$ref": "#/components/schemas/UserQuizGameErrorDtoIn"
+            }
+          }
+        },
+        "required": [
+          "durationSeconds",
+          "errors",
+          "finishedAt",
+          "id",
+          "questionCount",
+          "quizId",
+          "rightAnswerCount",
+          "settings",
+          "startedAt",
+          "status"
+        ]
+      },
+      "UserQuizGameErrorDtoIn": {
+        "type": "object",
+        "description": "A question not found: the species shown, why it was missed and, for a wrong answer, the taxon answered.",
+        "properties": {
+          "correctTaxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the correct species.",
+            "example": "3W7ZK"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why a question was not found.",
+            "enum": [
+              "WRONG_ANSWER",
+              "SKIPPED",
+              "TIME_UP"
+            ]
+          },
+          "answeredTaxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id the player answered. Required for WRONG_ANSWER, refused for the other reasons.",
+            "example": "6Z5L7"
+          }
+        },
+        "required": [
+          "correctTaxonId",
+          "reason"
+        ]
+      },
+      "UserQuizGameDtoOut": {
+        "type": "object",
+        "description": "A recorded quiz game.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the game, as chosen by the client.",
+            "example": "5f0c1f0e-3d0a-4c58-9c55-0d8a7c0f6f11"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Id of the player."
+          },
+          "quizId": {
+            "type": "string",
+            "description": "Id of the quiz that was played."
+          },
+          "status": {
+            "type": "string",
+            "description": "The terminal state a recorded quiz game ended in.",
+            "enum": [
+              "COMPLETED",
+              "ABANDONED"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettingsDto"
+          },
+          "questionCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of questions of the game.",
+            "example": 16
+          },
+          "rightAnswerCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of right answers.",
+            "example": 13
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Play duration in seconds.",
+            "example": 180
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game started, as an instant in UTC."
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game finished, as an instant in UTC."
+          },
+          "errors": {
+            "type": "array",
+            "description": "Questions not found, in the order of the game.",
+            "items": {
+              "$ref": "#/components/schemas/UserQuizGameErrorDtoOut"
+            }
+          }
+        },
+        "required": [
+          "durationSeconds",
+          "errors",
+          "finishedAt",
+          "id",
+          "questionCount",
+          "quizId",
+          "rightAnswerCount",
+          "settings",
+          "startedAt",
+          "status",
+          "userId"
+        ]
+      },
+      "UserQuizGameErrorDtoOut": {
+        "type": "object",
+        "description": "A question not found: the species shown, why it was missed and, for a wrong answer, the taxon answered.",
+        "properties": {
+          "correctTaxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the correct species.",
+            "example": "3W7ZK"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why a question was not found.",
+            "enum": [
+              "WRONG_ANSWER",
+              "SKIPPED",
+              "TIME_UP"
+            ]
+          },
+          "answeredTaxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id the player answered; null unless the reason is WRONG_ANSWER."
+          }
+        },
+        "required": [
+          "correctTaxonId",
+          "reason"
+        ]
+      },
+      "IngestObservationsDtoOut": {
+        "type": "object",
+        "description": "Outcome of an observation ingestion for a taxon.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon the observations were ingested for.",
+            "example": "3W7ZK"
+          },
+          "ingestedCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of observations newly ingested.",
+            "example": 10
+          }
+        },
+        "required": [
+          "ingestedCount",
+          "taxonId"
+        ]
+      },
+      "SendFriendRequestDtoIn": {
+        "type": "object",
+        "description": "Request body to send a friend request.",
+        "properties": {
+          "targetUserId": {
+            "type": "string",
+            "description": "Id of the user the request is sent to.",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          }
+        },
+        "required": [
+          "targetUserId"
+        ]
+      },
+      "FriendshipDtoOut": {
+        "type": "object",
+        "description": "A friendship between two users, in any lifecycle state.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique friendship id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "userA": {
+            "type": "string",
+            "description": "Canonical lower user id of the pair."
+          },
+          "userB": {
+            "type": "string",
+            "description": "Canonical upper user id of the pair."
+          },
+          "requestedBy": {
+            "type": "string",
+            "description": "Id of the user who initiated the request."
+          },
+          "status": {
+            "type": "string",
+            "description": "Lifecycle state of a friendship.",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "DECLINED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the request was created."
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the request was accepted or declined; null while still pending."
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "requestedBy",
+          "status",
+          "userA",
+          "userB"
+        ]
+      },
+      "RespondToFriendRequestDtoIn": {
+        "type": "object",
+        "description": "Request body to accept or decline a received friend request.",
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "description": "`true` to accept the request, `false` to decline it.",
+            "example": true
+          }
+        },
+        "required": [
+          "accept"
+        ]
+      },
+      "SubmitFeedbackDtoIn": {
+        "type": "object",
+        "description": "A feedback about the software. Every field is required.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Kind of feedback.",
+            "enum": [
+              "improvement",
+              "idea",
+              "bug",
+              "other"
+            ],
+            "example": "bug"
+          },
+          "message": {
+            "type": "string",
+            "description": "Text of the feedback. 10 to 2000 characters once the whitespace at its start and at its end is removed, counted in UTF-16 code units.",
+            "example": "The search field loses its text when the screen rotates."
+          },
+          "contactAllowed": {
+            "type": "boolean",
+            "description": "Whether the author agrees to be contacted about this feedback. Must be a JSON boolean. When true and the request carries a bearer token, the email of the token is kept with the feedback. Without a token, true is handled as false.",
+            "example": false
+          },
+          "appVersion": {
+            "type": "string",
+            "description": "Version of the software the feedback is about. 1 to 100 characters.",
+            "example": "1.3.0"
+          },
+          "platform": {
+            "type": "string",
+            "description": "Platform the software runs on.",
+            "enum": [
+              "android",
+              "ios"
+            ],
+            "example": "android"
+          },
+          "osVersion": {
+            "type": "string",
+            "description": "Version of the operating system. 1 to 100 characters.",
+            "example": "16"
+          },
+          "deviceModel": {
+            "type": "string",
+            "description": "Model of the device. 1 to 100 characters.",
+            "example": "Google Pixel 9"
+          },
+          "language": {
+            "type": "string",
+            "description": "Language the software is shown in. 1 to 100 characters.",
+            "example": "fr"
+          },
+          "environment": {
+            "type": "string",
+            "description": "Environment of the build.",
+            "enum": [
+              "dev",
+              "prod"
+            ],
+            "example": "prod"
+          }
+        },
+        "required": [
+          "appVersion",
+          "contactAllowed",
+          "deviceModel",
+          "environment",
+          "language",
+          "message",
+          "osVersion",
+          "platform",
+          "type"
+        ]
+      },
+      "BlockUserDtoIn": {
+        "type": "object",
+        "description": "Request body to block a user.",
+        "properties": {
+          "blockedUserId": {
+            "type": "string",
+            "description": "Id of the user to block.",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          }
+        },
+        "required": [
+          "blockedUserId"
+        ]
+      },
+      "BlockDtoOut": {
+        "type": "object",
+        "description": "A block placed by one user on another.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique block id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "blocker": {
+            "type": "string",
+            "description": "Id of the user who placed the block."
+          },
+          "blocked": {
+            "type": "string",
+            "description": "Id of the user who was blocked."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the block was created."
+          }
+        },
+        "required": [
+          "blocked",
+          "blocker",
+          "createdAt",
+          "id"
+        ]
+      },
+      "UserProfileDtoOut": {
+        "type": "object",
+        "description": "The public profile of a user: what any caller may read about an account.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable user id (Keycloak subject).",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          "username": {
+            "type": "string",
+            "description": "Display username.",
+            "example": "jane"
+          },
+          "memberSince": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Since when the user is a member, as an instant in UTC: the registration date of the account when it is known, otherwise the time the account was first recorded.",
+            "example": "2026-03-14T09:30:00Z"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the avatar image of the user, relative to the root of the API. It ends with the revision of the image, which changes whenever the image does, so an address already read always gives the same image. Null when the user has no avatar and none could be generated.",
+            "example": "/api/v1/user-profiles/3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e/avatar?v=1"
+          }
+        },
+        "required": [
+          "id",
+          "username"
+        ]
+      },
+      "OwnUserProfileDtoOut": {
+        "type": "object",
+        "description": "The profile of the authenticated user.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable user id (Keycloak subject).",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          "username": {
+            "type": "string",
+            "description": "Display username.",
+            "example": "jane"
+          },
+          "memberSince": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Since when the user is a member, as an instant in UTC: the registration date of the account when it is known, otherwise the time of the first authenticated request of the user. Null when no profile is stored for the user.",
+            "example": "2026-03-14T09:30:00Z"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "description": "Path of the avatar image of the user, relative to the root of the API. It ends with the revision of the image, which changes whenever the image does, so an address already read always gives the same image. Null when the user has no avatar and none could be generated, and when no profile is stored for the user.",
+            "example": "/api/v1/user-profiles/3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e/avatar?v=1"
+          }
+        },
+        "required": [
+          "id",
+          "username"
+        ]
+      },
+      "TaxonDtoOut": {
+        "type": "object",
+        "description": "A registered taxon.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "scientificName": {
+            "type": "string",
+            "description": "Canonical scientific name.",
+            "example": "Bellis perennis"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/ClassificationDtoOut"
+          },
+          "vernacularName": {
+            "type": "string",
+            "description": "Vernacular name in the first requested language that has one, else in English, else null (clients fall back to the scientific name).",
+            "example": "Pâquerette"
+          }
+        },
+        "required": [
+          "classification",
+          "id",
+          "scientificName"
+        ]
+      },
+      "TaxonSearchDtoOut": {
+        "type": "object",
+        "description": "A taxon found by a name search, with what a species card shows.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "scientificName": {
+            "type": "string",
+            "description": "Canonical scientific name, without authorship.",
+            "example": "Papaver dubium"
+          },
+          "scientificNameFull": {
+            "type": "string",
+            "description": "Full scientific name, with authorship.",
+            "example": "Papaver dubium L."
+          },
+          "vernacularName": {
+            "type": "string",
+            "description": "Vernacular name in the first requested language that has one, else in English, else null (clients fall back to the scientific name).",
+            "example": "Petit coquelicot"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/ClassificationDtoOut"
+          },
+          "previewMedia": {
+            "$ref": "#/components/schemas/MediaDtoOut",
+            "description": "The one reusable image a card shows, read from the cache only (the first image a quiz detail shows for this taxon). Set when previewStatus is READY."
+          },
+          "previewStatus": {
+            "type": "string",
+            "description": "READY: previewMedia is set. PENDING: an image is being fetched, ask getTaxaPreviews in a few seconds. UNAVAILABLE: nothing to expect, or previews were not asked.",
+            "enum": [
+              "READY",
+              "PENDING",
+              "UNAVAILABLE"
+            ]
+          }
+        },
+        "required": [
+          "classification",
+          "id",
+          "previewStatus",
+          "scientificName",
+          "scientificNameFull"
+        ]
+      },
+      "TaxonSearchPageDtoOut": {
+        "type": "object",
+        "description": "A page of taxa matching a name search.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Taxa of this page, best matches first.",
+            "items": {
+              "$ref": "#/components/schemas/TaxonSearchDtoOut"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based page index actually served (clamped to >= 0).",
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page size actually served (clamped to 1..100).",
+            "example": 5
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of matching taxa across all pages, after exclusion.",
+            "example": 12
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages for this size.",
+            "example": 3
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "QuizDetailDtoOut": {
+        "type": "object",
+        "description": "The detail of a quiz: its species with names and up to three observations each. No recipient id is exposed.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique quiz id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the quiz.",
+            "example": "Wildflowers of the Alps"
+          },
+          "type": {
+            "type": "string",
+            "description": "USER_REGISTERED: created by a player (community). EDITORIAL: official Plantaludum quiz, always GLOBAL. SYSTEM_GENERATED: personal quiz generated for one user, never listed.",
+            "enum": [
+              "USER_REGISTERED",
+              "EDITORIAL",
+              "SYSTEM_GENERATED"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "description": "Visibility of the quiz.",
+            "example": "GLOBAL"
+          },
+          "authorName": {
+            "type": "string",
+            "description": "Username of the author of a USER_REGISTERED quiz; null when unknown, and always null for EDITORIAL and SYSTEM_GENERATED quizzes."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation timestamp."
+          },
+          "species": {
+            "type": "array",
+            "description": "Species of the quiz, in the quiz order.",
+            "items": {
+              "$ref": "#/components/schemas/QuizDetailSpeciesDtoOut"
+            }
+          },
+          "authorId": {
+            "type": "string",
+            "description": "Id of the author of a USER_REGISTERED quiz, set even when the username of the author is unknown; always null for EDITORIAL and SYSTEM_GENERATED quizzes.",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          "language": {
+            "type": "string",
+            "description": "ISO 639-3 code of the language of `name`, or null when it is not known. For a USER_REGISTERED quiz it is the first language of the `Accept-Language` header of the request that created the quiz.",
+            "example": "fra"
+          }
+        },
+        "required": [
+          "createdAt",
+          "id",
+          "name",
+          "species",
+          "type",
+          "visibility"
+        ]
+      },
+      "QuizDetailSpeciesDtoOut": {
+        "type": "object",
+        "description": "One species of a quiz detail.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the species.",
+            "example": "3W7ZK"
+          },
+          "scientificName": {
+            "type": "string",
+            "description": "Scientific name; null when the taxon is not registered.",
+            "example": "Lotus corniculatus"
+          },
+          "vernacularName": {
+            "type": "string",
+            "description": "Preferred French vernacular name; null when none is known. Clients fall back to the scientific name.",
+            "example": "Lotier corniculé"
+          },
+          "observationsStatus": {
+            "type": "string",
+            "description": "READY: observations are served. PENDING: images are being fetched from GBIF, ask again in a few seconds. UNAVAILABLE: nothing to show, and asking again soon will not change that.",
+            "enum": [
+              "READY",
+              "PENDING",
+              "UNAVAILABLE"
+            ]
+          },
+          "observations": {
+            "type": "array",
+            "description": "At most three observations, pinned ones first; one displayable image each.",
+            "items": {
+              "$ref": "#/components/schemas/SpeciesObservationDtoOut"
+            }
+          }
+        },
+        "required": [
+          "observations",
+          "observationsStatus",
+          "taxonId"
+        ]
+      },
+      "QuizSearchPageDtoOut": {
+        "type": "object",
+        "description": "A page of quizzes; `totalPages` derives from `totalElements` and `size`.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Quizzes of this page, in the requested sort order.",
+            "items": {
+              "$ref": "#/components/schemas/QuizDtoOut"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based page index actually served (clamped to >= 0).",
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page size actually served (clamped to 1..100).",
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of quizzes matching the filters, across all pages.",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages for this size; 0 when `size` is 0.",
+            "example": 3
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "UserQuizStatisticsDayDtoOut": {
+        "type": "object",
+        "description": "One calendar day of the week of the play statistics.",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date of the day in the requested time zone.",
+            "example": "2026-12-23"
+          },
+          "completedGameCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of games the user completed that ended on this day.",
+            "example": 2
+          }
+        },
+        "required": [
+          "completedGameCount",
+          "date"
+        ]
+      },
+      "UserQuizStatisticsDtoOut": {
+        "type": "object",
+        "description": "The play statistics of a user.",
+        "properties": {
+          "completedGameCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of games the user completed, on any quiz and at any time. Abandoned games do not count.",
+            "example": 12
+          },
+          "week": {
+            "type": "array",
+            "description": "The seven days, from Monday to Sunday, of the week that contains the time of the request in the requested time zone.",
+            "items": {
+              "$ref": "#/components/schemas/UserQuizStatisticsDayDtoOut"
+            }
+          }
+        },
+        "required": [
+          "completedGameCount",
+          "week"
+        ]
+      },
+      "UserQuizProgressionDtoOut": {
+        "type": "object",
+        "description": "A user's progression on a single quiz.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique progression id.",
+            "example": "8a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Id of the user."
+          },
+          "quizId": {
+            "type": "string",
+            "description": "Id of the quiz."
+          },
+          "timesPlayed": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of completed games on this quiz.",
+            "example": 7
+          },
+          "lastPlayedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Latest end time of the completed games on this quiz, as an instant in UTC."
+          }
+        },
+        "required": [
+          "id",
+          "lastPlayedAt",
+          "quizId",
+          "timesPlayed",
+          "userId"
+        ]
+      },
+      "UserQuizGameHistoryItemDtoOut": {
+        "type": "object",
+        "description": "A game of the history, with the name and a photo of its quiz when the caller can still read it.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the game, as chosen by the client.",
+            "example": "5f0c1f0e-3d0a-4c58-9c55-0d8a7c0f6f11"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Id of the player."
+          },
+          "quizId": {
+            "type": "string",
+            "description": "Id of the quiz that was played."
+          },
+          "status": {
+            "type": "string",
+            "description": "The terminal state a recorded quiz game ended in.",
+            "enum": [
+              "COMPLETED",
+              "ABANDONED"
+            ]
+          },
+          "settings": {
+            "$ref": "#/components/schemas/GameSettingsDto"
+          },
+          "questionCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of questions of the game.",
+            "example": 16
+          },
+          "rightAnswerCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of right answers.",
+            "example": 13
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Play duration in seconds.",
+            "example": 180
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game started, as an instant in UTC."
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the game finished, as an instant in UTC."
+          },
+          "errors": {
+            "type": "array",
+            "description": "Questions not found, in the order of the game.",
+            "items": {
+              "$ref": "#/components/schemas/UserQuizGameErrorDtoOut"
+            }
+          },
+          "quizName": {
+            "type": "string",
+            "description": "Name of the quiz; null when the caller can no longer read the quiz."
+          },
+          "quizPhoto": {
+            "$ref": "#/components/schemas/MediaDtoOut",
+            "description": "One stored displayable photo of a plant of the quiz, with its credit; null when there is none or when the caller can no longer read the quiz."
+          }
+        },
+        "required": [
+          "durationSeconds",
+          "errors",
+          "finishedAt",
+          "id",
+          "questionCount",
+          "quizId",
+          "rightAnswerCount",
+          "settings",
+          "startedAt",
+          "status",
+          "userId"
+        ]
+      },
+      "UserQuizGameHistoryPageDtoOut": {
+        "type": "object",
+        "description": "A page of recorded games; `totalPages` derives from `totalElements` and `size`.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Games of this page, the latest end time first, then by id.",
+            "items": {
+              "$ref": "#/components/schemas/UserQuizGameHistoryItemDtoOut"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based page index actually served (clamped to >= 0).",
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page size actually served (clamped to 1..100).",
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of games matching the filter, across all pages.",
+            "example": 25
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages for this size; 0 when `size` is 0.",
+            "example": 2
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "TaxonPreviewDtoOut": {
+        "type": "object",
+        "description": "The preview image of one taxon, or why there is none.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "previewStatus": {
+            "type": "string",
+            "description": "Whether the API could serve images for a species.",
+            "enum": [
+              "READY",
+              "PENDING",
+              "UNAVAILABLE"
+            ]
+          },
+          "previewMedia": {
+            "$ref": "#/components/schemas/MediaDtoOut",
+            "description": "Set when the status is READY."
+          }
+        },
+        "required": [
+          "previewStatus",
+          "taxonId"
+        ]
+      },
+      "PhotoSourceDtoOut": {
+        "type": "object",
+        "description": "A GBIF dataset that at least one stored displayable photo comes from. Only `datasetKey` and `url` are always set: the other fields are missing while the dataset has not been read from GBIF, and each one is missing when GBIF does not give it.",
+        "properties": {
+          "datasetKey": {
+            "type": "string",
+            "description": "GBIF key of the dataset.",
+            "example": "50c9509d-22c7-4a22-a47d-8c48425ef4a7"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the dataset.",
+            "example": "iNaturalist Research-grade Observations"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Name of the organization that publishes the dataset.",
+            "example": "iNaturalist.org"
+          },
+          "doi": {
+            "type": "string",
+            "description": "DOI of the dataset, without the resolver address.",
+            "example": "10.15468/ab3s5x"
+          },
+          "licenseType": {
+            "type": "string",
+            "description": "Licence of the dataset, with the same codes as the licence of a photo: `CC0`, `CC_BY`, `CC_BY_NC`, `CC_BY_SA` or `CC_BY_NC_SA`. Missing when the licence that GBIF gives is none of them.",
+            "example": "CC_BY_NC"
+          },
+          "citation": {
+            "type": "string",
+            "description": "Citation text given by GBIF, as read at most 30 days ago. It holds the date of that reading.",
+            "example": "iNaturalist contributors, iNaturalist (2026). iNaturalist Research-grade Observations. iNaturalist.org. Occurrence dataset https://doi.org/10.15468/ab3s5x accessed via GBIF.org on 2026-12-25."
+          },
+          "url": {
+            "type": "string",
+            "description": "Address of the dataset: `https://doi.org/` followed by its DOI, or its page on GBIF (`https://www.gbif.org/dataset/` followed by its key) when it has no DOI.",
+            "example": "https://doi.org/10.15468/ab3s5x"
+          }
+        },
+        "required": [
+          "datasetKey",
+          "url"
+        ]
+      },
+      "PhotoSourcePageDtoOut": {
+        "type": "object",
+        "description": "A page of photo sources; `totalPages` derives from `totalElements` and `size`.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Sources of this page, by title without regard to case, then by dataset key; the sources without a title come last.",
+            "items": {
+              "$ref": "#/components/schemas/PhotoSourceDtoOut"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based page index actually served (clamped to >= 0).",
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page size actually served (clamped to 1..100).",
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of sources, across all pages.",
+            "example": 45
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages for this size.",
+            "example": 3
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "AreFriendsDtoOut": {
+        "type": "object",
+        "description": "Whether the authenticated user and another user are accepted friends.",
+        "properties": {
+          "areFriends": {
+            "type": "boolean",
+            "description": "`true` if the two users are accepted friends.",
+            "example": true
+          }
+        },
+        "required": [
+          "areFriends"
+        ]
+      },
+      "FeedItemDtoOut": {
+        "type": "object",
+        "description": "A single entry in a user's feed. The populated payload matches `type`.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Kind of content carried by a feed item.",
+            "enum": [
+              "QUIZ",
+              "SPECIES"
+            ]
+          },
+          "quiz": {
+            "$ref": "#/components/schemas/QuizDtoOut",
+            "description": "Quiz payload; set when type == QUIZ."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "FeedPageDtoOut": {
+        "type": "object",
+        "description": "A page of feed items; `totalPages` derives from `totalElements` and `size`.",
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "Feed items of this page, by language rank, then newest first.",
+            "items": {
+              "$ref": "#/components/schemas/FeedItemDtoOut"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Zero-based page index actually served (clamped to >= 0).",
+            "example": 0
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Page size actually served (clamped to 1..100).",
+            "example": 20
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Number of feed items across all pages.",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of pages for this size; 0 when `size` is 0.",
+            "example": 3
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "AuthenticatedUser": {
+        "type": "object",
+        "description": "The profile and roles of the user bound to the bearer token.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable user id (Keycloak subject).",
+            "example": "3f8b1c2d-1e2a-4c3b-9d4e-5f6a7b8c9d0e"
+          },
+          "email": {
+            "type": "string",
+            "description": "Primary email address.",
+            "example": "jane@example.org"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Whether the email has been verified.",
+            "example": true
+          },
+          "username": {
+            "type": "string",
+            "description": "Display username.",
+            "example": "jane"
+          },
+          "givenName": {
+            "type": "string",
+            "description": "Given (first) name.",
+            "example": "Jane"
+          },
+          "familyName": {
+            "type": "string",
+            "description": "Family (last) name.",
+            "example": "Doe"
+          },
+          "roles": {
+            "type": "array",
+            "description": "Roles granted to the user.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "USER",
+                "ADMIN",
+                "MODERATOR"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "email",
+          "emailVerified",
+          "familyName",
+          "givenName",
+          "id",
+          "roles",
+          "username"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+packages/api-sdk/src/generated/** linguist-generated=true
+packages/api-sdk/openapi/api-docs.json linguist-generated=true

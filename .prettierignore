@@ -1,0 +1,14 @@
+package-lock.json
+openspec/
+**/dist/
+**/build/
+**/.svelte-kit/
+**/storybook-static/
+**/test-results/
+**/playwright-report/
+packages/api-sdk/openapi/
+app/src/lib/paraglide/
+**/.vitest/
+app/project.inlang/*
+!app/project.inlang/settings.json
+!app/project.inlang/paraglide.config.ts
