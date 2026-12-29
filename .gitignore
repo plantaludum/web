@@ -12,6 +12,11 @@ dist
 build
 .svelte-kit
 storybook-static
+app/project.inlang/cache
+
+# Satoshi, written by `npm run fonts:fetch`: its licence forbids a repository
+app/static/fonts/satoshi
+packages/ui/.storybook/public
 
 # Test outputs
 test-results

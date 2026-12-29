@@ -1,0 +1,57 @@
+name: Publish UI library
+
+# Publishes packages/ui to GitHub Packages when a tag ui-v<version> is pushed, such as ui-v0.1.0.
+# The version is the one of packages/ui/package.json, and the tag must match it.
+on:
+  push:
+    tags:
+      - 'ui-v*'
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the version of the package
+        run: |
+          version="$(jq --raw-output .version packages/ui/package.json)"
+          if [ "$GITHUB_REF_NAME" != "ui-v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version $version of packages/ui/package.json."
+            exit 1
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://npm.pkg.github.com
+          scope: '@plantaludum'
+          # A package that is published is built without a cache that another run could have written.
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci
+
+      - name: Install the browser of the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Check, test and build
+        run: npx turbo run lint check test build --filter=@plantaludum/ui
+
+      - name: Check the package outside the workspace
+        run: npm run check:pack -w @plantaludum/ui
+
+      - name: Publish
+        run: npm publish -w @plantaludum/ui
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

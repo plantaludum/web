@@ -1,10 +1,13 @@
-import type { StorybookConfig } from '@storybook/svelte-vite';
+import { defineMain } from '@storybook/svelte-vite/node';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 
-const config: StorybookConfig = {
+const publicDir = path.join(import.meta.dirname, 'public');
+
+export default defineMain({
   framework: '@storybook/svelte-vite',
   stories: ['../src/**/*.stories.svelte'],
-  addons: ['@storybook/addon-a11y'],
+  addons: ['@storybook/addon-docs', '@storybook/addon-a11y', '@storybook/addon-vitest'],
   core: { disableTelemetry: true },
-};
-
-export default config;
+  staticDirs: existsSync(publicDir) ? [publicDir] : [],
+});

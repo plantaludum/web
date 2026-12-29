@@ -1,4 +1,4 @@
 {
   "extends": "@plantaludum/config/tsconfig.svelte.json",
-  "include": ["src", ".storybook", "*.ts", "*.js"]
+  "include": ["src", "test", ".storybook", "*.ts", "*.js"]
 }

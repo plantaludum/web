@@ -7,9 +7,9 @@ who enter information about species, and for administrators and moderators. It i
 workspaces monorepo run by Turborepo, on Node 26: a SvelteKit 3 app (Svelte 5, TypeScript, a Node
 server), a component library, the generated client of the API and the shared configuration.
 
-It holds the foundations only: the app starts, serves a placeholder home page in English and in
-French, and one command checks everything. It has no session, no theme and no screen of the
-product yet.
+It holds the foundations and the component library: the app starts, serves a placeholder home page
+in English and in French, in the theme of the product, and one command checks everything. It has no
+session, no control of the theme and no screen of the product yet.
 
 ## Specs and Changes
 
@@ -43,7 +43,11 @@ this one. `openspec/config.yaml` points to it, so `openspec` commands run from h
 | `app/messages/`                 | The texts, `en.json` and `fr.json`.                                                                               |
 | `app/project.inlang/`           | The Paraglide project: locales in `settings.json`, strategy and URL patterns in `paraglide.config.ts`.            |
 | `app/e2e/`                      | The Playwright tests, run against the built app.                                                                  |
+| `app/src/lib/ui-labels.ts`      | The texts of the components of `@plantaludum/ui`, by locale of the app.                                           |
 | `packages/ui/`                  | The component library, `@plantaludum/ui`. See its `README.md`.                                                    |
+| `packages/ui/src/lib/theme.css` | The tokens of the theme and the text utilities.                                                                   |
+| `scripts/fetch-fonts.ts`        | Downloads Satoshi, the typeface of the headings, for the app and Storybook.                                       |
+| `.github/workflows/`            | `publish-ui.yml` publishes `@plantaludum/ui` from a tag `ui-v<version>`.                                          |
 | `packages/api-sdk/`             | The generated client of the API, `@plantaludum/api-sdk`. See its `README.md`.                                     |
 | `packages/config/`              | The shared ESLint, Prettier and TypeScript configuration, `@plantaludum/config`.                                  |
 | `turbo.json`                    | The tasks of the monorepo and what each one depends on.                                                           |
@@ -53,7 +57,7 @@ Generated files, never edited by hand:
 - Committed: `packages/api-sdk/src/generated/` (written by Orval) and
   `packages/api-sdk/openapi/api-docs.json` (copied from `api` by `sync`).
 - Not committed: `app/src/lib/paraglide/` (written by Paraglide), `app/.svelte-kit/`, `app/build/`,
-  `packages/ui/dist/` and `storybook-static/`.
+  `packages/ui/dist/`, `storybook-static/` and the files of Satoshi (`npm run fonts:fetch`).
 
 ## Rules
 
@@ -91,12 +95,52 @@ Generated files, never edited by hand:
   `npm run sync -w @plantaludum/api-sdk` once the snapshot of `api` is regenerated, and commits the
   copy with the generated code. Never edit the snapshot or the generated code. Nothing checks yet
   that the copy matches `api`.
-- **Components.** Build the markup with the components of `@plantaludum/ui` and its color tokens
-  (`bg-primary`, `text-muted-foreground`, ...). Never write a raw color in a page. `app` consumes
-  the build of the package, so a new component must be exported from `packages/ui/src/lib/index.ts`.
+- **Components.** Build the markup with the components of `@plantaludum/ui`, its color tokens
+  (`bg-primary`, `text-muted-foreground`, ...) and its text utilities (`text-heading-h1`,
+  `text-body-sm`, ...). Never write a raw color or an ad hoc text size in a page. `app` consumes the
+  build of the package. See "The Component Library" before you change it.
 - **No continuous integration yet.** Nothing runs the checks on a push: `npm run verify` and
-  `npm run test:e2e` are the gate.
+  `npm run test:e2e` are the gate. The only workflow publishes the library.
 - **Comments.** Load the `writing-code-comments` skill before you add or edit a code comment.
+
+## The Component Library
+
+- **Figma is the source of the theme.** `theme.css` holds the variables of the Figma file "Web App"
+  with their names and their hexadecimal values. Change a value in Figma first. A test fails when a
+  text has a contrast under 4.5:1: report the two colors, never lower the threshold.
+- **Buttons and form controls follow Figma, the rest stays stock.** A control is 36 px high (32 px
+  when small), and shows the focus as shadcn does: the edge
+  in `ring`, and a 3 px halo of `ring` at 50 % (`destructive` for a field in error). `tabs`, `menubar`, the trigger
+  of `navigation-menu`, the search row of `command`, the rows of the menus (32 px), `spinner` and the
+  colors of `sonner` are matched too. Any other component is the shadcn-svelte one, and takes its look from the tokens: when it
+  differs from Figma, report it, do not restyle it. An edit is allowed for a text (see the labels) or
+  for an accessibility fault.
+- **The pointer cursor comes from `theme.css`**, for every native control and interactive role. Do not
+  add `cursor-default` to an item.
+- **Stories document the component.** Storybook writes one page per component from its stories: give
+  `component` to `preview.meta(...)`, so that the page lists its props.
+- **Tokens, text utilities and Lucide only.** No raw color. Icons come from
+  `@lucide/svelte/icons/<name>`. In a `tv()` that uses a text utility, pass `{ twMerge: false }`:
+  otherwise it drops the utility next to a text color.
+- **Add a component.** From `packages/ui`, run `npx shadcn-svelte@latest add <name>`, and answer no
+  when it asks to overwrite a file. Move each dependency that the component imports to
+  `dependencies`. The folder `src/lib/components/ui/<name>/` is its entry point,
+  `@plantaludum/ui/<name>`: there is no list to update and no root entry.
+- **Never run the CLI again on a component that is there**, nor with `--overwrite`: nearly all of
+  them hold an edit. To update one, compare it by hand with the registry.
+- **Labels.** A component never holds a text. Add a key to `src/lib/labels/types.ts` and its text to
+  `en.ts` and `fr.ts`, and read it with `useLabels()`. A missing key fails `check`. To add a
+  language, add a file of the type `Labels` and its entry in `exports`.
+- **Stories.** `<name>.stories.svelte`, next to the component, has one story per group of variants
+  and one per state that needs an interaction, tested in its `play` function. Every story runs as a
+  test in the light and in the dark theme, and an accessibility fault fails it. Do not write a
+  `<Story>` inside an `{#each}`: the import fails.
+- **Component tests.** `<name>.svelte.test.ts` covers what a story cannot, such as an announcement
+  or a change of language. A `*.reduced-motion.svelte.test.ts` runs with reduced motion.
+- **Imports.** Inside the package, import with `#lib/...` and the file extension.
+- **Published code.** The package is made to be read by others: put nothing secret in it, no token,
+  no internal address, and no file of Satoshi, which its licence forbids to redistribute.
+- **Publish** only when the user asks: see the README of the package.
 
 ## Tests a Change Must Add
 
@@ -104,7 +148,7 @@ Generated files, never edited by hand:
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
 | A function, or server code in `src/lib/server` | A unit test next to it, `*.test.ts`. Mock the API with `@plantaludum/api-sdk/mocks`. |
 | A component, in `app` or in `packages/ui`      | A component test next to it, `*.svelte.test.ts`. It runs in a real browser.          |
-| A component of `packages/ui`                   | Its story too, `*.stories.svelte`, with one story per state.                         |
+| A component of `packages/ui`                   | Its story too, `*.stories.svelte`. See "The Component Library".                      |
 | A scenario of a spec under `specs/web/`        | A Playwright test in `app/e2e/`, named after the scenario.                           |
 
 A component test finds an element by its role and its accessible name, as a screen reader does.
@@ -117,6 +161,7 @@ Run them from the root of the repository, on Node 26 (`nvm use`).
 npm install                                # dependencies
 npx playwright install chromium            # the browser of the tests, once per machine
 cp app/.env.example app/.env               # the environment of the app, once per clone
+npm run fonts:fetch                        # Satoshi, once per clone; headings are in Open Sans without it
 npm run dev                                # the app, http://localhost:5173, and the watch build of ui
 npm run verify                             # lint, types, unit and component tests, build
 npm run test:e2e                           # builds the app, then runs the Playwright tests
@@ -125,6 +170,8 @@ npm run format:check                       # the same check, without changing a 
 npm run start -w @plantaludum/app          # the built app, http://localhost:3000
 npm run storybook -w @plantaludum/ui       # the components, http://localhost:6006
 npm run build-storybook -w @plantaludum/ui # static Storybook
+npm run test -w @plantaludum/ui            # the component tests, and the stories in both themes
+npm run check:pack -w @plantaludum/ui      # after a build: installs and uses the package alone
 npm run generate -w @plantaludum/api-sdk   # the client of the API, from the committed snapshot
 npm run sync -w @plantaludum/api-sdk       # copies the snapshot from ../api, then generates
 ```

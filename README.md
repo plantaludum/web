@@ -27,10 +27,13 @@ repository and without a running API.
 npm install
 npx playwright install chromium
 cp app/.env.example app/.env
+npm run fonts:fetch
 ```
 
 The second command downloads the browser of the tests, once per machine. The third gives the app
-its environment: the address of the API, which no page calls yet.
+its environment: the address of the API, which no page calls yet. The last one downloads Satoshi,
+the typeface of the headings, from Fontshare: its licence keeps the files out of the repository.
+Without them, everything works and headings are shown in Open Sans.
 
 ## Develop
 
@@ -67,3 +70,12 @@ command. It also says how the app calls the API: on the server only, through
 `@plantaludum/api-sdk`.
 
 The specs of the app live in the `specs` repository of Plantaludum, under `openspec/specs/web/`.
+
+## Licences
+
+| Path                                                 | Licence                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The repository and `app/`                            | [AGPL 3.0](LICENSE)                                                                         |
+| `packages/ui`, `packages/api-sdk`, `packages/config` | Apache 2.0, in the `LICENSE` of each package, so that other projects can reuse the packages |
+
+Satoshi is under none of them, and is neither in the repository nor in the package.

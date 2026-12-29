@@ -1,0 +1,14 @@
+/*
+ * A sidebar takes the height of the window, and is fixed to it. A documentation page shows several:
+ * each one is held in a box of its own.
+ */
+.sbdocs-preview [data-slot='sidebar-wrapper'] {
+  height: 30rem;
+  min-height: 0;
+  overflow: hidden;
+  transform: translate(0);
+}
+
+.sbdocs-preview [data-slot='sidebar-container'] {
+  height: 100%;
+}

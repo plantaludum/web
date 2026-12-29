@@ -13,6 +13,10 @@ it('shows the error of an invalid value on its field', async () => {
 
   await expect.element(message).toHaveAccessibleDescription('Write at least 10 characters.');
   await expect.element(message).toHaveAttribute('aria-invalid', 'true');
+  // The alert of the `field` component: the message is not told by its colour alone.
+  const alert = screen.getByRole('alert');
+  await expect.element(alert).toHaveTextContent('Write at least 10 characters.');
+  expect(alert.element().querySelector('svg')).not.toBeNull();
   expect(submit).not.toHaveBeenCalled();
 });
 

@@ -1,0 +1,401 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/open-sans';
+@import '@fontsource-variable/open-sans/wght-italic.css';
+@import '@fontsource-variable/geist-mono';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The colours are the variables of the Figma file "Web App", with the same names and the same
+ * hexadecimal values, so that the two can be compared at a glance. Change them in Figma first.
+ */
+:root {
+  color-scheme: light;
+
+  --background: #fafafa;
+  --foreground: #1f1f1f;
+  --card: #ffffff;
+  --card-foreground: #1f1f1f;
+  --popover: #ffffff;
+  --popover-foreground: #1f1f1f;
+  --primary: #425b1b;
+  --primary-foreground: #ffffff;
+  --primary-border: #133015;
+  --secondary: #e5e5e5;
+  --secondary-foreground: #1f1f1f;
+  --secondary-border: #adadad;
+  --muted: #f0f0f0;
+  --muted-foreground: #555555;
+  --accent: #f0f0f0;
+  --accent-foreground: #1f1f1f;
+  --destructive: #96251f;
+  --destructive-foreground: #ffffff;
+  --destructive-border: #d09d9a;
+  --brand: #ffe6a3;
+  --brand-foreground: #5c4901;
+  --success: #1a7030;
+  --success-foreground: #ffffff;
+  --warning: #985b01;
+  --warning-foreground: #ffffff;
+  --info: #2467b6;
+  --info-foreground: #ffffff;
+  --border: #d4d4d4;
+  --input: #818181;
+  --ring: #425b1b;
+  --chart-1: #769a41;
+  --chart-2: #618130;
+  --chart-3: #4c6622;
+  --chart-4: #384d18;
+  --chart-5: #273611;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1f1f1f;
+  --sidebar-primary: #425b1b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #1f1f1f;
+  --sidebar-border: #d4d4d4;
+  --sidebar-ring: #425b1b;
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #1f1f1f;
+  --foreground: #ffffff;
+  --card: #2a2a2a;
+  --card-foreground: #ffffff;
+  --popover: #2a2a2a;
+  --popover-foreground: #ffffff;
+  --primary: #9dc16e;
+  --primary-foreground: #1f1f1f;
+  --primary-border: #517f53;
+  --secondary: #393939;
+  --secondary-foreground: #ffffff;
+  --secondary-border: #6b6b6b;
+  --muted: #393939;
+  --muted-foreground: #b3b3b3;
+  --accent: #393939;
+  --accent-foreground: #ffffff;
+  --destructive: #ff9587;
+  --destructive-foreground: #1f1f1f;
+  --destructive-border: #7f524c;
+  --brand: #4d3c01;
+  --brand-foreground: #ffcc00;
+  --success: #34c759;
+  --success-foreground: #1f1f1f;
+  --warning: #ff9500;
+  --warning-foreground: #1f1f1f;
+  --info: #5ca5ff;
+  --info-foreground: #1f1f1f;
+  --border: #555555;
+  --input: #838383;
+  --ring: #9dc16e;
+  --chart-1: #d9f2bd;
+  --chart-2: #b9db90;
+  --chart-3: #9dc16e;
+  --chart-4: #83a655;
+  --chart-5: #6c8a43;
+  --sidebar: #2a2a2a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #9dc16e;
+  --sidebar-primary-foreground: #1f1f1f;
+  --sidebar-accent: #393939;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #555555;
+  --sidebar-ring: #9dc16e;
+}
+
+/*
+ * The licence of Satoshi forbids shipping its files in a package. The consumer declares the
+ * @font-face of "Satoshi Variable" over its own copy. Without it, headings use the text typeface.
+ */
+@theme static {
+  --font-sans: 'Open Sans Variable', sans-serif;
+  --font-heading: 'Satoshi Variable', 'Satoshi', var(--font-sans);
+  --font-mono: 'Geist Mono Variable', monospace;
+}
+
+@theme static {
+  --animate-spinner-turn: spinner-turn 2s linear infinite;
+  --animate-spinner-dash: spinner-dash 1.5s ease-in-out infinite;
+
+  @keyframes spinner-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes spinner-dash {
+    0% {
+      stroke-dasharray: 0 150;
+      stroke-dashoffset: 0;
+    }
+    47.5% {
+      stroke-dasharray: 42 150;
+      stroke-dashoffset: -16;
+    }
+    95%,
+    100% {
+      stroke-dasharray: 42 150;
+      stroke-dashoffset: -59;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-border: var(--primary-border);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-border: var(--secondary-border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-border: var(--destructive-border);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * One utility per text style of the Figma file. A new one must also be listed in utils.ts:
+ * otherwise cn() takes it for a text colour, and drops it when a colour follows.
+ */
+@utility text-heading-h1 {
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility text-heading-h2 {
+  font-family: var(--font-heading);
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility text-heading-h3 {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility text-heading-h4 {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility text-heading-h5 {
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@utility text-label-base {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility text-label-sm {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility text-label-xs {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@utility text-body-lg {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility text-body-base {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility text-body-sm {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility text-body-xs {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility text-scientific-name-lg {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-style: italic;
+}
+
+@utility text-scientific-name-base {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-style: italic;
+}
+
+@utility text-scientific-name-sm {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-style: italic;
+}
+
+@utility text-code-sm {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@utility text-code-xs {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  /*
+   * Tailwind leaves the default arrow on a button. The roles cover the parts of a component that are
+   * not a native control. A text field keeps the text cursor, even when it is a combobox.
+   */
+  :where(
+    button,
+    a[href],
+    summary,
+    label,
+    select,
+    input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    [role='button'],
+    [role='checkbox'],
+    [role='link'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio'],
+    [role='option'],
+    [role='radio'],
+    [role='slider'],
+    [role='switch'],
+    [role='tab']
+  ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    cursor: pointer;
+  }
+
+  /*
+   * The components wait for the end of their closing animation before they leave the page, so an
+   * animation is shortened, not removed: without it, no end is ever reported. A transition is
+   * removed. Even a short one would apply to every property of every element, and a change of theme
+   * would reach the texts one frame after the other.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

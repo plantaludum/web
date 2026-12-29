@@ -1,4 +1,24 @@
-@import '@plantaludum/ui/styles.css';
+@import '@plantaludum/ui/theme.css';
 
 /* Tailwind does not scan node_modules, so the classes of the built package are named here. */
 @source '../../node_modules/@plantaludum/ui/dist';
+
+/*
+ * Satoshi, the heading typeface. `npm run fonts:fetch` downloads the files, which git must not hold.
+ * Without them, headings use the text typeface.
+ */
+@font-face {
+  font-family: 'Satoshi Variable';
+  src: url('/fonts/satoshi/Satoshi-Variable.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Satoshi Variable';
+  src: url('/fonts/satoshi/Satoshi-VariableItalic.woff2') format('woff2');
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
