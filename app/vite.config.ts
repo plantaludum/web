@@ -14,8 +14,23 @@ export default defineConfig({
       adapter: adapter(),
       compilerOptions: { experimental: { async: true } },
       experimental: { remoteFunctions: true },
+      // src/lib/server/response-headers.ts adds the origin of Keycloak to `form-action` at start.
+      csp: {
+        directives: {
+          'default-src': ['self'],
+          'script-src': ['self'],
+          'style-src': ['self', 'unsafe-inline'],
+          'img-src': ['self', 'data:'],
+          'connect-src': ['self'],
+          'frame-ancestors': ['none'],
+          'base-uri': ['self'],
+          'form-action': ['self'],
+        },
+      },
     }),
   ],
+  // Without it, Vite finds the package during the first component test that uses it, and reloads the test.
+  optimizeDeps: { include: ['idb'] },
   test: {
     projects: [
       {

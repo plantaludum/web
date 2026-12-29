@@ -42,21 +42,27 @@ with an input transformer in `orval.config.ts`, never by editing the snapshot.
 
 ## Calling the API
 
-`configureApiClient({ baseUrl })` sets the address of the API once. Each function takes the
-parameters of its operation, then the options of `fetch` for this request, where a caller passes
-its headers:
+`configureApiClient({ baseUrl, headers })` sets the address of the API once, and an optional
+`headers` provider: a function called for every request, which returns the headers to add, or
+nothing. The app gives the token of the signed-in user through it, so no caller passes a token.
+Each function takes the parameters of its operation, then the options of `fetch` for this request:
 
 ```ts
 import { ApiError, getQuiz } from '@plantaludum/api-sdk';
 
 try {
-  const quiz = await getQuiz(id, { headers: { authorization: `Bearer ${token}` } });
+  const quiz = await getQuiz(id);
 } catch (error) {
   if (error instanceof ApiError && error.status === 404) {
     // error.body is the parsed body of the answer
   }
 }
 ```
+
+When the API answers 401 to a request that carried the `authorization` header of the provider, the
+provider is called once more with `{ fresh: true }`, and the request is sent again with what it
+returns. A request without that header, or with an `authorization` header of its own, is never
+sent twice.
 
 A function returns the parsed body of a successful answer, and `undefined` when the answer has no
 body. It throws an `ApiError`, with the status and the parsed body, when the API answers with an

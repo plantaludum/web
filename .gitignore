@@ -7,6 +7,12 @@ node_modules
 !.env.example
 !.env.test
 
+# The session file of the app (SESSION_DB_PATH)
+data/
+
+# Written by the Paraglide compiler
+app/project.inlang/cache/
+
 # Build outputs
 dist
 build

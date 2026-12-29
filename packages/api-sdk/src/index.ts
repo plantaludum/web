@@ -1,2 +1,2 @@
 export * from './generated/client';
-export { ApiError, configureApiClient } from './fetch';
+export { ApiError, configureApiClient, type HeadersProvider } from './fetch';

@@ -15,6 +15,7 @@
     "dev": "turbo run dev",
     "verify": "turbo run lint check test build",
     "test:e2e": "turbo run test:e2e",
+    "test:e2e:session": "turbo run test:e2e:session",
     "fonts:fetch": "node scripts/fetch-fonts.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

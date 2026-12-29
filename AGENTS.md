@@ -7,9 +7,11 @@ who enter information about species, and for administrators and moderators. It i
 workspaces monorepo run by Turborepo, on Node 26: a SvelteKit 3 app (Svelte 5, TypeScript, a Node
 server), a component library, the generated client of the API and the shared configuration.
 
-It holds the foundations and the component library: the app starts, serves a placeholder home page
-in English and in French, in the theme of the product, and one command checks everything. It has no
-session, no control of the theme and no screen of the product yet.
+It holds the foundations, the component library and the session: the app serves a placeholder home
+page in English and in French, in the theme of the product, to a guest or to a signed-in user, and
+one command checks everything. A visitor signs in and signs up on the pages of Keycloak; the server
+of the app holds the tokens, in a SQLite file, and the browser holds a session cookie only. It has
+no control of the theme and no screen of the product yet.
 
 ## Specs and Changes
 
@@ -22,35 +24,44 @@ this one. `openspec/config.yaml` points to it, so `openspec` commands run from h
 - Start a feature from its Linear issue with the `openspec-propose` skill.
 - Specs describe the current behavior. When the code and a spec disagree, reconcile them
   explicitly.
-- The decisions already taken for the session, the UI library and the delivery are in the design of
-  the change `web-app-foundations` of the `specs` repository.
+- The decisions already taken for the UI library and the delivery are in the design of the change
+  `web-app-foundations` of the `specs` repository, and those of the session in the design of the
+  change `web-user-session`.
 
 ## Source Map
 
-| Path                            | Role                                                                                                              |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `app/`                          | The SvelteKit app, `@plantaludum/app`.                                                                            |
-| `app/vite.config.ts`            | The configuration of SvelteKit (SvelteKit 3 has no `svelte.config.js`), of Vite and of Vitest.                    |
-| `app/src/routes/`               | The pages. Written once, without a language segment: `src/hooks.ts` removes the prefix before routing.            |
-| `app/src/routes/+layout.svelte` | The layout of every page: language control, alternate links, footer.                                              |
-| `app/src/routes/+error.svelte`  | The "page not found" page, and the page of any other error.                                                       |
-| `app/src/hooks.server.ts`       | The Paraglide middleware (language of the request, redirect, `lang` of the document) and the check of `Temporal`. |
-| `app/src/hooks.client.ts`       | Loads the Temporal polyfill before the app starts, in a browser that has no `Temporal`.                           |
-| `app/src/env.ts`                | The environment variables the app reads, with their validation.                                                   |
-| `app/src/lib/server/api.ts`     | The single place that configures the client of the API. Server code imports the operations from it.               |
-| `app/src/lib/forms/`            | The reference form: the shape every form follows. It is not routed.                                               |
-| `app/src/lib/components/`       | The components of the app that are not in `@plantaludum/ui`.                                                      |
-| `app/messages/`                 | The texts, `en.json` and `fr.json`.                                                                               |
-| `app/project.inlang/`           | The Paraglide project: locales in `settings.json`, strategy and URL patterns in `paraglide.config.ts`.            |
-| `app/e2e/`                      | The Playwright tests, run against the built app.                                                                  |
-| `app/src/lib/ui-labels.ts`      | The texts of the components of `@plantaludum/ui`, by locale of the app.                                           |
-| `packages/ui/`                  | The component library, `@plantaludum/ui`. See its `README.md`.                                                    |
-| `packages/ui/src/lib/theme.css` | The tokens of the theme and the text utilities.                                                                   |
-| `scripts/fetch-fonts.ts`        | Downloads Satoshi, the typeface of the headings, for the app and Storybook.                                       |
-| `.github/workflows/`            | `publish-ui.yml` publishes `@plantaludum/ui` from a tag `ui-v<version>`.                                          |
-| `packages/api-sdk/`             | The generated client of the API, `@plantaludum/api-sdk`. See its `README.md`.                                     |
-| `packages/config/`              | The shared ESLint, Prettier and TypeScript configuration, `@plantaludum/config`.                                  |
-| `turbo.json`                    | The tasks of the monorepo and what each one depends on.                                                           |
+| Path                                     | Role                                                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`                                   | The SvelteKit app, `@plantaludum/app`.                                                                                                                          |
+| `app/vite.config.ts`                     | The configuration of SvelteKit (SvelteKit 3 has no `svelte.config.js`), of Vite and of Vitest.                                                                  |
+| `app/src/routes/`                        | The pages. Written once, without a language segment: `src/hooks.ts` removes the prefix before routing.                                                          |
+| `app/src/routes/+layout.svelte`          | The layout of every page: session actions, language control, alternate links, footer, join of the guest data.                                                   |
+| `app/src/routes/auth/`                   | The five endpoints of the sign-in and of the sign-out. They have no language, and each one calls `lib/server/auth`.                                             |
+| `app/src/routes/+error.svelte`           | The "page not found" page, and the page of any other error.                                                                                                     |
+| `app/src/hooks.server.ts`                | The session of the request (`event.locals.session`), the Paraglide middleware, the security headers, and at start the check of `Temporal` and the session file. |
+| `app/src/hooks.client.ts`                | Loads the Temporal polyfill before the app starts, in a browser that has no `Temporal`.                                                                         |
+| `app/src/env.ts`                         | The environment variables the app reads, with their validation.                                                                                                 |
+| `app/src/lib/server/api.ts`              | The single place that configures the client of the API, with its address and the token of the session. Server code imports the operations from it.              |
+| `app/src/lib/server/auth/`               | The OpenID Connect flow with Keycloak, on `openid-client`: the realm, the sign-in and its answer, the sign-out, the check of `returnTo`.                        |
+| `app/src/lib/server/session/`            | The session: the SQLite store and its encryption, the session of a request, `getAccessToken` and its renewal, the guards.                                       |
+| `app/src/lib/server/response-headers.ts` | The security headers of every answer, and the origin of Keycloak in the content security policy.                                                                |
+| `app/src/lib/server/testing.ts`          | The helpers of the unit tests of the server: a fake request, and the answers of Keycloak for MSW.                                                               |
+| `app/src/lib/session.remote.ts`          | `getSessionUser()`, the only thing the browser learns of a session.                                                                                             |
+| `app/src/lib/guest/`                     | What a guest keeps in the browser, in IndexedDB, and its join to the account at sign-in.                                                                        |
+| `app/src/lib/forms/`                     | The reference form: the shape every form follows. It is not routed.                                                                                             |
+| `app/src/lib/components/`                | The components of the app that are not in `@plantaludum/ui`.                                                                                                    |
+| `app/messages/`                          | The texts, `en.json` and `fr.json`.                                                                                                                             |
+| `app/project.inlang/`                    | The Paraglide project: locales in `settings.json`, strategy and URL patterns in `paraglide.config.ts`.                                                          |
+| `app/e2e/`                               | The Playwright tests that need no backend, run against the built app.                                                                                           |
+| `app/e2e/session/`                       | The Playwright tests of the session, which need the Keycloak and the API of `api`.                                                                              |
+| `app/src/lib/ui-labels.ts`               | The texts of the components of `@plantaludum/ui`, by locale of the app.                                                                                         |
+| `packages/ui/`                           | The component library, `@plantaludum/ui`. See its `README.md`.                                                                                                  |
+| `packages/ui/src/lib/theme.css`          | The tokens of the theme and the text utilities.                                                                                                                 |
+| `scripts/fetch-fonts.ts`                 | Downloads Satoshi, the typeface of the headings, for the app and Storybook.                                                                                     |
+| `.github/workflows/`                     | `publish-ui.yml` publishes `@plantaludum/ui` from a tag `ui-v<version>`.                                                                                        |
+| `packages/api-sdk/`                      | The generated client of the API, `@plantaludum/api-sdk`. See its `README.md`.                                                                                   |
+| `packages/config/`                       | The shared ESLint, Prettier and TypeScript configuration, `@plantaludum/config`.                                                                                |
+| `turbo.json`                             | The tasks of the monorepo and what each one depends on.                                                                                                         |
 
 Generated files, never edited by hand:
 
@@ -72,6 +83,32 @@ Generated files, never edited by hand:
   `#lib/server/api.ts`, which sets the address of the API. A lint rule refuses
   `@plantaludum/api-sdk` anywhere else. The schemas and the types of
   `@plantaludum/api-sdk/schemas` are allowed everywhere.
+- **Session.** `event.locals.session` is `{ userId, username, roles }` or `null`, filled by
+  `app/src/hooks.server.ts` from the cookie and the session file, without a network call. Server
+  code reads it there; the browser reads it through `getSessionUser()` of
+  `app/src/lib/session.remote.ts`. Never return a token, or the session itself, from a remote
+  function or a `load`.
+- **The token is attached in one place.** `app/src/lib/server/session/api-headers.ts`, set in
+  `app/src/lib/server/api.ts`, adds the token of the session to every request to the API, and
+  nothing for a guest. A feature calls an operation and nothing else: never pass an
+  `authorization` header, and never call `getAccessToken` of
+  `app/src/lib/server/session/access-token.ts` from a feature.
+- **Guards.** `requireUser()` and `requireRole(role)` of `app/src/lib/server/session/guards.ts`
+  are called in a remote function or in a server `load`, never in a layout: a layout does not run
+  for every request of its pages. They decide what the app shows; the API checks the rights again.
+- **The sign-in has no language.** The addresses under `/auth/` are excluded from the languages in
+  `app/project.inlang/paraglide.config.ts`, because Keycloak returns to exact addresses. Write
+  them by hand, never with `localizeHref()`, and give a link to them `data-sveltekit-reload`, as
+  `app/src/lib/components/SessionActions.svelte` does: opening one starts a sign-in. The page to
+  come back to travels in `returnTo`, checked by `app/src/lib/server/auth/return-to.ts`.
+- **Guest data.** What a guest makes is kept in the browser through a store declared with
+  `defineGuestStore()` of `app/src/lib/guest/store.ts` and listed in
+  `app/src/lib/guest/stores.ts`, never through IndexedDB or `localStorage` directly.
+  `app/src/lib/guest/join.ts` sends the records to the account at sign-in, and keeps a record on
+  its way to an account away from a guest and from any other account.
+- **Content security policy.** The directives are in `app/vite.config.ts`. A page loads its
+  scripts, styles and requests from the app only: a new image host is added to `img-src` there,
+  by the change that first shows it. `app/e2e/security.spec.ts` fails on a violation.
 - **Remote functions.** A page reads data with a remote `query` and writes with a remote `command`.
   They are experimental in SvelteKit 3: keep a remote module thin. It validates its input, calls
   `src/lib/server`, and returns. Before a SvelteKit upgrade, read the changelog for them.
@@ -100,7 +137,8 @@ Generated files, never edited by hand:
   `text-body-sm`, ...). Never write a raw color or an ad hoc text size in a page. `app` consumes the
   build of the package. See "The Component Library" before you change it.
 - **No continuous integration yet.** Nothing runs the checks on a push: `npm run verify` and
-  `npm run test:e2e` are the gate. The only workflow publishes the library.
+  `npm run test:e2e` are the gate, with `npm run test:e2e:session` for a change that touches the
+  session. The only workflow publishes the library.
 - **Comments.** Load the `writing-code-comments` skill before you add or edit a code comment.
 
 ## The Component Library
@@ -150,8 +188,19 @@ Generated files, never edited by hand:
 | A component, in `app` or in `packages/ui`      | A component test next to it, `*.svelte.test.ts`. It runs in a real browser.          |
 | A component of `packages/ui`                   | Its story too, `*.stories.svelte`. See "The Component Library".                      |
 | A scenario of a spec under `specs/web/`        | A Playwright test in `app/e2e/`, named after the scenario.                           |
+| A scenario that needs a signed-in user         | The same, in `app/e2e/session/`. It registers its own account with `register()`.     |
 
 A component test finds an element by its role and its accessible name, as a screen reader does.
+
+A unit test of the server mocks Keycloak and the API with MSW, and moves the time by spying
+`clock.now` of `app/src/lib/server/clock.ts`: server code of the session reads the time there.
+
+One exception to the Playwright rule: a scenario that needs an access token to expire (5 minutes)
+or Keycloak to fail has unit tests instead, in `app/src/lib/server/session/access-token.test.ts`,
+`api-headers.test.ts` and `app/src/lib/server/auth/sign-out.test.ts`. These are the scenarios of
+"Silent renewal of the access token", of "Session kept when the authentication server cannot
+answer" and of "Session refused by the authentication server" in `specs/web/user-session`, and
+"Authentication server unreachable" of its "Sign-out".
 
 ## Commands
 
@@ -164,7 +213,8 @@ cp app/.env.example app/.env               # the environment of the app, once pe
 npm run fonts:fetch                        # Satoshi, once per clone; headings are in Open Sans without it
 npm run dev                                # the app, http://localhost:5173, and the watch build of ui
 npm run verify                             # lint, types, unit and component tests, build
-npm run test:e2e                           # builds the app, then runs the Playwright tests
+npm run test:e2e                           # builds the app, then runs the Playwright tests that need no backend
+npm run test:e2e:session                   # the Playwright tests of the session: needs Keycloak, the API and app/.env
 npm run format                             # formats every file
 npm run format:check                       # the same check, without changing a file
 npm run start -w @plantaludum/app          # the built app, http://localhost:3000
@@ -187,6 +237,9 @@ npm run format:check
 npm run verify
 npm run test:e2e
 ```
+
+For a change that touches the session, the sign-in or the header, run `npm run test:e2e:session`
+too, with the Keycloak and the API of `api` running (see `README.md`).
 
 Then look at what you changed:
 

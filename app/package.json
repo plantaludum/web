@@ -17,13 +17,16 @@
     "lint": "eslint .",
     "test": "vitest run",
     "i18n": "paraglide-js compile --project ./project.inlang",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:session": "PLAYWRIGHT_SESSION=1 playwright test"
   },
   "dependencies": {
     "@gobrand/tiempo": "^4.0.1",
     "@plantaludum/api-sdk": "*",
     "@plantaludum/ui": "*",
     "@tanstack/svelte-form": "^1.33.6",
+    "idb": "^8.0.4",
+    "openid-client": "^6.9.1",
     "temporal-polyfill": "^1.0.9",
     "zod": "^4.6.7"
   },

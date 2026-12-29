@@ -20,6 +20,11 @@
       "passThroughEnv": ["CI"],
       "cache": false
     },
+    "test:e2e:session": {
+      "dependsOn": ["build"],
+      "passThroughEnv": ["CI"],
+      "cache": false
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,

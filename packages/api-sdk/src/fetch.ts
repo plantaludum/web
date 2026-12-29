@@ -12,11 +12,25 @@ export class ApiError extends Error {
   }
 }
 
-let baseUrl: string | undefined;
+/**
+ * Gives the headers of a request that does not set its own `authorization` header.
+ *
+ * `fresh` is true when the API has just refused the headers this provider gave for the same
+ * request: the provider must then renew what it holds before it answers.
+ */
+type RequestHeaders = RequestInit['headers'];
+export type HeadersProvider = (context: { fresh: boolean }) => RequestHeaders | Promise<RequestHeaders>;
 
-/** Sets the address every request is sent to, for example `http://localhost:8080`. */
-export const configureApiClient = (config: { baseUrl: string }): void => {
+let baseUrl: string | undefined;
+let headersProvider: HeadersProvider | undefined;
+
+/**
+ * Sets the address every request is sent to, for example `http://localhost:8080`, and the
+ * provider of the headers of every request. Without `headers`, a request carries only its own.
+ */
+export const configureApiClient = (config: { baseUrl: string; headers?: HeadersProvider }): void => {
   baseUrl = config.baseUrl.replace(/\/+$/, '');
+  headersProvider = config.headers;
 };
 
 const readBody = async (response: Response): Promise<unknown> => {
@@ -31,9 +45,22 @@ const readBody = async (response: Response): Promise<unknown> => {
   return blob.size === 0 ? undefined : blob;
 };
 
+const send = async (path: string, options: RequestInit, provided: Headers | undefined): Promise<Response> => {
+  if (provided === undefined) return fetch(`${baseUrl}${path}`, options);
+  const headers = new Headers(provided);
+  // A header of the request replaces the header of the same name the provider gave.
+  new Headers(options.headers).forEach((value, name) => headers.set(name, value));
+  return fetch(`${baseUrl}${path}`, { ...options, headers });
+};
+
 /**
  * Sends one request of the generated client. `path` is the path and the query built by the
  * generated code; `options.headers` are the headers of this request only.
+ *
+ * The headers of the provider set with `configureApiClient` are added to a request that has no
+ * `authorization` header of its own. When they carry an `authorization` header and the API answers
+ * 401, the provider is asked once for fresh headers and the request is sent once more with them.
+ * A request without an `authorization` header, or with its own, is never sent twice.
  *
  * It returns the parsed body, and throws an `ApiError` when the API answers with an error status.
  * A request that gets no answer (network failure, aborted request) rejects with the error of
@@ -43,7 +70,20 @@ export const apiFetch = async <T>(path: string, options: RequestInit): Promise<T
   if (baseUrl === undefined) {
     throw new Error('The API client has no base address: call configureApiClient() first.');
   }
-  const response = await fetch(`${baseUrl}${path}`, options);
+  const provider = new Headers(options.headers).has('authorization') ? undefined : headersProvider;
+  const provide = async (fresh: boolean): Promise<Headers | undefined> =>
+    provider === undefined ? undefined : new Headers(await provider({ fresh }));
+
+  const provided = await provide(false);
+  let response = await send(path, options, provided);
+  if (response.status === 401 && provided?.has('authorization')) {
+    const renewed = await provide(true);
+    if (renewed?.has('authorization')) {
+      // The refused answer is replaced, so its body is released without being read.
+      await response.body?.cancel();
+      response = await send(path, options, renewed);
+    }
+  }
   const body = await readBody(response);
   if (!response.ok) throw new ApiError(response.status, body);
   return body as T;

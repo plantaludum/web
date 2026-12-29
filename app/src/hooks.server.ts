@@ -1,15 +1,24 @@
+import { building } from '$app/env';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { hardened } from '#lib/server/response-headers.ts';
+import { loadCurrentSession, SESSION_COOKIE } from '#lib/server/session/current.ts';
+import { startSessionStore } from '#lib/server/session/sessions.ts';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 export const init: ServerInit = () => {
   if (typeof globalThis.Temporal === 'undefined') {
     throw new Error('This runtime has no Temporal: start the server with Node 26 or later.');
   }
+  // The build has no session file and no secret to open it with.
+  if (!building) startSessionStore();
 };
 
-export const handle: Handle = ({ event, resolve }) =>
-  paraglideMiddleware(event.request, ({ request, locale }) =>
+export const handle: Handle = async ({ event, resolve }) => {
+  const personal = event.cookies.get(SESSION_COOKIE) !== undefined || event.url.pathname.startsWith('/auth/');
+  event.locals.session = loadCurrentSession(event.cookies);
+
+  const response = await paraglideMiddleware(event.request, ({ request, locale }) =>
     resolve(
       { ...event, request },
       {
@@ -17,3 +26,5 @@ export const handle: Handle = ({ event, resolve }) =>
       },
     ),
   );
+  return hardened(response, { personal });
+};

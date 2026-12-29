@@ -18,8 +18,9 @@ The repository is a monorepo:
 Node 26 and npm. With [nvm](https://github.com/nvm-sh/nvm), `nvm use` picks the version of
 `.nvmrc`. An older Node is refused at install.
 
-Nothing else: the repository installs, builds and passes its checks alone, without the `api`
-repository and without a running API.
+Nothing else to install, build and check the repository: it passes its checks alone, without the
+`api` repository and without a running API. Signing in needs the Keycloak and the API of the `api`
+repository: see [Sign in](#sign-in).
 
 ## Install
 
@@ -31,9 +32,58 @@ npm run fonts:fetch
 ```
 
 The second command downloads the browser of the tests, once per machine. The third gives the app
-its environment: the address of the API, which no page calls yet. The last one downloads Satoshi,
-the typeface of the headings, from Fontshare: its licence keeps the files out of the repository.
-Without them, everything works and headings are shown in Open Sans.
+its environment. The last one downloads Satoshi, the typeface of the headings, from Fontshare: its
+licence keeps the files out of the repository. Without them, everything works and headings are
+shown in Open Sans. The app refuses to start until `app/.env` holds the two secrets of the next
+section.
+
+## Environment
+
+`app/.env` is read by `npm run dev` and by `npm run start -w @plantaludum/app`. It is never
+committed.
+
+| Variable                 | Content                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `API_URL`                | Address of the API, without a path. `http://localhost:8081` with the API of `api`.        |
+| `ORIGIN`                 | Public address of the built app. `npm run dev` does not read it.                          |
+| `KEYCLOAK_ISSUER_URL`    | Address of the Keycloak realm. `http://localhost:8095/realms/plantaludum` in development. |
+| `KEYCLOAK_CLIENT_ID`     | Client of the app in the realm. `plantaludum-web` when it is left out.                    |
+| `KEYCLOAK_CLIENT_SECRET` | Secret of that client. Required.                                                          |
+| `SESSION_SECRET`         | Key that encrypts the stored tokens: at least 32 random bytes in base64. Required.        |
+| `SESSION_DB_PATH`        | Path of the session file, relative to `app/`. `data/sessions.sqlite` when it is left out. |
+
+Make a `SESSION_SECRET` with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+To only look at the app as a guest, any value is enough for `KEYCLOAK_CLIENT_SECRET`: the app
+starts, serves guests, and nobody can sign in.
+
+The server keeps the sessions in one SQLite file, `app/data/sessions.sqlite`, created at start and
+ignored by git. It holds the tokens of the signed-in users, encrypted with `SESSION_SECRET`, and
+never the id a browser sends. Losing the file, or changing or losing `SESSION_SECRET`, signs every
+user out and breaks nothing else: they sign in again. The file needs no backup.
+
+## Sign in
+
+Signing in needs the Keycloak and the API of the `api` repository, cloned next to this one. Its
+[README](../api/README.md) has the steps of a first start. Once it is set up, from `api`:
+
+```bash
+docker compose -f dev/docker-compose.yaml up -d     # Keycloak, http://localhost:8095
+SERVER_PORT=8081 mvn -pl server spring-boot:run     # the API, http://localhost:8081
+```
+
+A Keycloak created before the client `plantaludum-web` existed gets it with
+`dev/keycloak-dev-setup.sh` of `api`, run once. A new one has it from the start.
+
+Then read the secret of the client in the console of Keycloak, <http://localhost:8095/admin/>,
+realm `plantaludum`: Clients, `plantaludum-web`, Credentials, Client Secret. Write it in
+`app/.env` as `KEYCLOAK_CLIENT_SECRET`, with a `SESSION_SECRET`, and start the app: "Create an
+account" in its header opens the registration page of Keycloak. The
+[realm guide](../api/docs/keycloak-realm.md) of `api` describes the client.
 
 ## Develop
 
@@ -47,12 +97,18 @@ prefers. The command also rebuilds `@plantaludum/ui` on every change.
 ## Check
 
 ```bash
-npm run verify      # lint, types, unit and component tests, build of every package
-npm run test:e2e    # builds the app, then runs the end-to-end tests against it
+npm run verify             # lint, types, unit and component tests, build of every package
+npm run test:e2e           # builds the app, then runs the end-to-end tests that need no backend
+npm run test:e2e:session   # builds the app, then runs the end-to-end tests of the session
 ```
 
 A second `npm run verify` without a change is served from the cache of Turborepo. Nothing runs
-these checks on a push yet: run both before you push.
+these checks on a push yet: run the first two before you push.
+
+`npm run test:e2e:session` signs in for real: it needs the Keycloak and the API of
+[Sign in](#sign-in) running, and `KEYCLOAK_CLIENT_SECRET` in `app/.env`. It stops before its first
+test, with the commands to run, when one of them is missing. Each test registers its own account
+in the realm, named `e2e-…`: the tests need no account, and leave theirs behind.
 
 ## Run the built app
 
