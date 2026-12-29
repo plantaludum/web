@@ -1,8 +1,7 @@
 # @plantaludum/ui
 
 The component library of Plantaludum: [shadcn-svelte](https://shadcn-svelte.com/) components
-(style `nova`, [Lucide](https://lucide.dev/guide/svelte) icons) in the theme of the Figma file
-"Web App", for Svelte 5 and Tailwind 4. Light and dark theme, English and French texts.
+(style `nova`, [Lucide](https://lucide.dev/guide/svelte) icons) for Svelte 5 and Tailwind 4. Light and dark theme, English and French texts.
 
 ## Install
 
@@ -85,13 +84,6 @@ unless a provider, set once around the app, gives another language:
 `locale` is also the language of the dates (the calendars, and the order in which a date is typed in a
 date picker) and of the sizes of files. For another language, or to change a
 text, pass your own object of the type `Labels` of `@plantaludum/ui/labels`.
-
-### Files
-
-`@plantaludum/ui/file-input` gives `FileInput`, a field for one file, and `FileDropzone`, an area for
-several files with their list. Both take a chosen or a dropped file, refuse the ones that `accept` or
-`maxSize` (in bytes) exclude, and send the accepted ones with the form under `name`. These checks are
-a help for the visitor: the server must do them again.
 
 ### Satoshi, the typeface of the headings
 
