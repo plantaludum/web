@@ -26,6 +26,12 @@ export default defineConfig({
   ],
   // The addresses of the sign-in have no language: Keycloak returns to exact addresses, and one
   // address per language would double them. The middleware leaves them alone.
-  routeStrategies: [{ match: '/auth/:path(.*)?', exclude: true }],
+  // `/version` and the files of the heading typeface have no language either: each one is read at
+  // one address, by a health check, by a deployment or by the stylesheet.
+  routeStrategies: [
+    { match: '/auth/:path(.*)?', exclude: true },
+    { match: '/version', exclude: true },
+    { match: '/fonts/:path(.*)?', exclude: true },
+  ],
   lazyUrlPatternPolyfill: true,
 });

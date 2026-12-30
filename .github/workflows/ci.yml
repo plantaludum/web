@@ -1,0 +1,182 @@
+name: CI
+
+# Documented in docs/delivery/continuous-integration.md.
+on:
+  push:
+    # Branches only: a tag ui-v<version> starts publish-ui.yml, on a commit already verified.
+    branches: ['**']
+  pull_request:
+
+# No job reads a secret. Only `image` gets more than this, and no pull request reaches it.
+permissions:
+  contents: read
+
+# On main, the commit is part of the group, so a later push never cancels the result of an
+# earlier one: the image of a commit is published on its own checks.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'latest' }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    # The push event already verified the commits of a pull request opened from this repository.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The whole history: the check compares commits that a shallow clone does not hold.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lint the scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Test the commit check
+        run: scripts/check-commits-test.sh
+
+      - name: Test the contract check
+        run: scripts/check-contract-test.sh
+
+      - name: Test the check of a deployment
+        run: scripts/resolve-deployment-test.sh
+
+      - name: Determine the new commits
+        id: new-commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            range="$BASE..$HEAD"
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$GITHUB_SHA"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            # origin/main is already the pushed commit, so the fallback below would check nothing.
+            echo "::error::The commit that main pointed to before this push is unreachable: the new commits cannot be determined."
+            exit 1
+          else
+            range="origin/main..$GITHUB_SHA"
+          fi
+          echo "$range"
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      - name: Check the commit messages
+        env:
+          RANGE: ${{ steps.new-commits.outputs.range }}
+        run: scripts/check-commits.sh "$RANGE"
+
+  verify:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The local cache of Turborepo. The key holds the commit, so every run saves its own, and a
+      # run starts from the latest one it may read. A run of main never reads a cache written by
+      # a pull request.
+      - name: Cache the tasks of Turborepo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
+
+      - name: Install
+        run: npm ci
+
+      # Without the browser, the component tests and the end-to-end tests fail: they are never
+      # skipped.
+      - name: Install the browser of the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Check the format
+        run: npm run format:check
+
+      - name: Lint, check the types, test and build
+        run: npm run verify
+
+      - name: Run the end-to-end tests that need no other service
+        run: npm run test:e2e
+
+  # A job of its own, which `image` does not wait for: the contract of the api repository changes
+  # without a push here, so a difference is often not caused by the commit that shows it.
+  contract:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the copy of the OpenAPI contract with the api repository
+        run: scripts/check-contract.sh
+
+  # Publishes the image of a verified commit of main. `needs` runs it only when both jobs passed,
+  # and the condition keeps every pull request and every other branch out.
+  image:
+    needs: [commits, verify]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The only job of this workflow that can write packages.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io
+      IMAGE: ghcr.io/plantaludum/web
+      # The machine of the stack. An ARM machine would need linux/arm64 here.
+      PLATFORM: linux/amd64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # An image is public, and so is the history it is built from.
+      - name: Scan the history for secrets
+        run: |
+          docker run --rm --volume "$PWD:/repo:ro" \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --config /repo/.gitleaks.toml --no-banner --redact
+
+      - name: Sign in to the registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin
+
+      # The tag is the commit, and no tag moves: a deployment names the commit it puts into service.
+      - name: Build and push the image
+        run: |
+          docker buildx build --platform "$PLATFORM" \
+            --build-arg BUILD_COMMIT="$GITHUB_SHA" \
+            --tag "$IMAGE:$GITHUB_SHA" \
+            --push .
+
+      - name: Summary
+        run: |
+          {
+            echo "Published for commit \`$GITHUB_SHA\`:"
+            echo
+            echo "- \`$IMAGE:$GITHUB_SHA\`"
+            echo
+            echo "The workflow \"Deploy\" puts it into production (docs/delivery/deployment.md)."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -42,15 +42,17 @@ section.
 `app/.env` is read by `npm run dev` and by `npm run start -w @plantaludum/app`. It is never
 committed.
 
-| Variable                 | Content                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| `API_URL`                | Address of the API, without a path. `http://localhost:8081` with the API of `api`.        |
-| `ORIGIN`                 | Public address of the built app. `npm run dev` does not read it.                          |
-| `KEYCLOAK_ISSUER_URL`    | Address of the Keycloak realm. `http://localhost:8095/realms/plantaludum` in development. |
-| `KEYCLOAK_CLIENT_ID`     | Client of the app in the realm. `plantaludum-web` when it is left out.                    |
-| `KEYCLOAK_CLIENT_SECRET` | Secret of that client. Required.                                                          |
-| `SESSION_SECRET`         | Key that encrypts the stored tokens: at least 32 random bytes in base64. Required.        |
-| `SESSION_DB_PATH`        | Path of the session file, relative to `app/`. `data/sessions.sqlite` when it is left out. |
+| Variable                 | Content                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `API_URL`                | Address of the API, without a path. `http://localhost:8081` with the API of `api`.                     |
+| `ORIGIN`                 | Public address of the built app. `npm run dev` does not read it.                                       |
+| `KEYCLOAK_ISSUER_URL`    | Address of the Keycloak realm. `http://localhost:8095/realms/plantaludum` in development.              |
+| `KEYCLOAK_CLIENT_ID`     | Client of the app in the realm. `plantaludum-web` when it is left out.                                 |
+| `KEYCLOAK_CLIENT_SECRET` | Secret of that client. Required.                                                                       |
+| `SESSION_SECRET`         | Key that encrypts the stored tokens: at least 32 random bytes in base64. Required.                     |
+| `SESSION_DB_PATH`        | Path of the session file, relative to `app/`. `data/sessions.sqlite` when it is left out.              |
+| `SATOSHI_DIR`            | Folder of the files of Satoshi downloaded after the build. `static/fonts/satoshi` when it is left out. |
+| `BUILD_COMMIT`           | Commit announced on `/version`. Set by the image; `development` when it is left out.                   |
 
 Make a `SESSION_SECRET` with:
 
@@ -102,8 +104,9 @@ npm run test:e2e           # builds the app, then runs the end-to-end tests that
 npm run test:e2e:session   # builds the app, then runs the end-to-end tests of the session
 ```
 
-A second `npm run verify` without a change is served from the cache of Turborepo. Nothing runs
-these checks on a push yet: run the first two before you push.
+A second `npm run verify` without a change is served from the cache of Turborepo. The first two
+run on every push, with the format check: run them before you push
+([Continuous integration](docs/delivery/continuous-integration.md)). No workflow runs the third.
 
 `npm run test:e2e:session` signs in for real: it needs the Keycloak and the API of
 [Sign in](#sign-in) running, and `KEYCLOAK_CLIENT_SECRET` in `app/.env`. It stops before its first
@@ -118,6 +121,11 @@ npm run start -w @plantaludum/app
 ```
 
 The app is at <http://localhost:3000>, with the environment of `app/.env`.
+
+## Delivery
+
+[docs/delivery](docs/delivery/README.md) says how a change is verified on each push, what the
+container image of the app holds and how to run it, and how a commit is put into production.
 
 ## Conventions
 

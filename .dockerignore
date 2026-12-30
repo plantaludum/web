@@ -1,0 +1,33 @@
+# The build context of the image is the repository. The image is public, so everything is kept
+# out of the context except what the build reads.
+*
+
+!package.json
+!package-lock.json
+!.npmrc
+!turbo.json
+!app
+!packages
+!scripts
+
+# Local secrets, and the session files of a developer.
+**/.env
+**/.env.*
+**/data
+
+# Satoshi: its licence forbids to redistribute the files (scripts/fetch-fonts.ts).
+app/static/fonts
+packages/ui/.storybook/public
+
+# Installed and generated files
+**/node_modules
+**/.turbo
+**/dist
+**/build
+**/.svelte-kit
+**/storybook-static
+**/test-results
+**/playwright-report
+**/.vitest
+**/__screenshots__
+app/project.inlang/cache

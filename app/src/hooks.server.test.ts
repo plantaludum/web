@@ -153,6 +153,15 @@ describe('headers of an answer', () => {
     expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
   });
 
+  it('let a cache keep a file of the heading typeface asked with a session cookie', async () => {
+    const { id } = signedIn();
+
+    const { response } = await visit('/fonts/satoshi/Satoshi-Variable.woff2', fakeCookies({ [SESSION_COOKIE]: id }));
+
+    expect(response.headers.get('cache-control')).toBeNull();
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
   it('forbid any cache to keep the answer that ends a session', async () => {
     const { response } = await visit('/fr', fakeCookies({ [SESSION_COOKIE]: 'a-session-that-does-not-exist' }));
 

@@ -17,17 +17,21 @@ const start = Temporal.Instant.from('2026-03-01T10:00:00Z');
 let now = start;
 /** The `authorization` header of each request the API received, `null` for a request without one. */
 let received: (string | null)[];
+/** The `x-forwarded-for` header of each request the API received, `null` for a request without one. */
+let addresses: (string | null)[];
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   now = start;
   received = [];
+  addresses = [];
   vi.spyOn(clock, 'now').mockImplementation(() => now);
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.use(
     discoveryHandler(),
     http.get('*/api/v1/status', ({ request }) => {
       received.push(request.headers.get('authorization'));
+      addresses.push(request.headers.get('x-forwarded-for'));
       return HttpResponse.json({ status: 'UP' });
     }),
     getGetUserInfoMockHandler(),
@@ -55,8 +59,8 @@ const sessionOf = (account: string): CurrentSession =>
     },
   );
 
-const requestFor = (session: CurrentSession | null): void => {
-  inProgress.event = fakeEvent('/fr');
+const requestFor = (session: CurrentSession | null, address?: string | null): void => {
+  inProgress.event = fakeEvent('/fr', { address });
   inProgress.event.locals.session = session;
 };
 
@@ -96,6 +100,49 @@ describe('request to the API', () => {
     await Promise.all([first, second]);
 
     expect(received.toSorted()).toEqual(['Bearer access-of-a', 'Bearer access-of-b']);
+  });
+});
+
+describe('address of the visitor', () => {
+  it('is sent with the request of a guest', async () => {
+    requestFor(null, '198.51.100.4');
+
+    await getStatus();
+
+    expect(addresses).toEqual(['198.51.100.4']);
+  });
+
+  it('is sent with the request of a signed-in user, next to the token', async () => {
+    requestFor(sessionOf('a'), '198.51.100.5');
+
+    await getStatus();
+
+    expect(addresses).toEqual(['198.51.100.5']);
+    expect(received).toEqual(['Bearer access-of-a']);
+  });
+
+  it('is not sent outside a request', async () => {
+    await getStatus();
+
+    expect(addresses).toEqual([null]);
+  });
+
+  it('is the address of each visitor for requests in progress at the same time', async () => {
+    requestFor(null, '198.51.100.4');
+    const first = getStatus();
+    requestFor(null, '198.51.100.5');
+    const second = getStatus();
+    await Promise.all([first, second]);
+
+    expect(addresses.toSorted()).toEqual(['198.51.100.4', '198.51.100.5']);
+  });
+
+  it('is left out when the server does not know it, and the request is still sent', async () => {
+    requestFor(null, null);
+
+    await getStatus();
+
+    expect(addresses).toEqual([null]);
   });
 });
 

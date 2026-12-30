@@ -73,14 +73,17 @@ export const fakeCookies = (sent: Record<string, string> = {}) => {
 
 export type FakeCookies = ReturnType<typeof fakeCookies>;
 
-/** A request to `path` of the app, with the cookies of `jar`. */
+export const VISITOR_ADDRESS = '203.0.113.7';
+
+/** A request to `path` of the app, with the cookies of `jar`, made by a visitor at `address`. */
 export const fakeEvent = (
   path: string,
   {
     jar = fakeCookies(),
     form,
     remote = false,
-  }: { jar?: FakeCookies; form?: Record<string, string>; remote?: boolean } = {},
+    address = VISITOR_ADDRESS,
+  }: { jar?: FakeCookies; form?: Record<string, string>; remote?: boolean; address?: string | null } = {},
 ): RequestEvent => {
   const url = new URL(path, ORIGIN);
   const request =
@@ -93,6 +96,10 @@ export const fakeEvent = (
     cookies: jar.cookies,
     locals: { session: null },
     isRemoteRequest: remote,
+    getClientAddress: () => {
+      if (address === null) throw new Error('The address of the visitor is unknown.');
+      return address;
+    },
   } as unknown as RequestEvent;
 };
 

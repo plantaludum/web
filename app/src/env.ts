@@ -72,4 +72,12 @@ export const variables = defineEnvVars({
     description: 'Path of the SQLite file that holds the sessions.',
     schema: withDefault('data/sessions.sqlite'),
   },
+  SATOSHI_DIR: {
+    description: 'Folder of the files of Satoshi that were downloaded after the build.',
+    schema: withDefault('static/fonts/satoshi'),
+  },
+  BUILD_COMMIT: {
+    description: 'Commit the running build was made from. Set by the image; `development` when it is left out.',
+    schema: withDefault('development'),
+  },
 });

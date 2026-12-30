@@ -15,7 +15,11 @@ export const init: ServerInit = () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-  const personal = event.cookies.get(SESSION_COOKIE) !== undefined || event.url.pathname.startsWith('/auth/');
+  // The files of the heading typeface are the same for every visitor: a cache may keep them, also
+  // when the request carries a session cookie.
+  const shared = event.url.pathname.startsWith('/fonts/');
+  const personal =
+    !shared && (event.cookies.get(SESSION_COOKIE) !== undefined || event.url.pathname.startsWith('/auth/'));
   event.locals.session = loadCurrentSession(event.cookies);
 
   const response = await paraglideMiddleware(event.request, ({ request, locale }) =>

@@ -1,0 +1,15 @@
+# Configuration of gitleaks, the scan for committed secrets (docs/delivery/continuous-integration.md).
+# It keeps every default rule and only names what the default rules report by mistake.
+[extend]
+useDefault = true
+
+# The session keys of the unit tests and of the end-to-end tests. Each one is 32 bytes of readable
+# text in base64, written in the file that uses it: it encrypts the sessions of a test run, which
+# live in memory and end with the run.
+[[allowlists]]
+description = "Session keys of the tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^app/\.env\.test$''', '''^app/playwright\.config\.ts$''']
+regexTarget = "match"
+regexes = ['''SESSION_SECRET ?= ?'?dGhlLXNlY3JldC1vZi10aGUt''']

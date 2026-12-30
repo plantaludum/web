@@ -54,6 +54,18 @@ describe('variables with a default', () => {
     expect(validate('KEYCLOAK_CLIENT_ID', undefined)).toEqual({ value: 'plantaludum-web' });
     expect(validate('SESSION_DB_PATH', undefined)).toEqual({ value: 'data/sessions.sqlite' });
   });
+
+  it('reads the files of Satoshi where `npm run fonts:fetch` writes them', () => {
+    expect(validate('SATOSHI_DIR', undefined)).toEqual({ value: 'static/fonts/satoshi' });
+  });
+
+  it('announces a build that is not a commit outside an image', () => {
+    expect(validate('BUILD_COMMIT', undefined)).toEqual({ value: 'development' });
+    expect(validate('BUILD_COMMIT', '')).toEqual({ value: 'development' });
+    expect(validate('BUILD_COMMIT', '0123456789abcdef0123456789abcdef01234567')).toEqual({
+      value: '0123456789abcdef0123456789abcdef01234567',
+    });
+  });
 });
 
 describe('KEYCLOAK_CLIENT_SECRET', () => {
