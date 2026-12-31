@@ -10,6 +10,7 @@ import type {
   AreFriendsDtoOut,
   AuthenticatedUser,
   BlockDtoOut,
+  DescriptionSchemaDtoOut,
   FeedPageDtoOut,
   FriendshipDtoOut,
   IngestObservationsDtoOut,
@@ -20,7 +21,7 @@ import type {
   QuizDtoOut,
   QuizGamePhotosDtoOut,
   QuizSearchPageDtoOut,
-  RegisterTaxonResponse,
+  TaxonDescriptionDtoOut,
   TaxonDtoOut,
   TaxonPreviewDtoOut,
   TaxonSearchPageDtoOut,
@@ -138,35 +139,6 @@ export const getUpdateQuizResponseMock = (overrideResponse: Partial<Extract<Quiz
   updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
   authorName: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
   language: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-  ...overrideResponse,
-});
-
-export const getRegisterTaxonResponseMock = (
-  overrideResponse: Partial<Extract<RegisterTaxonResponse, object>> = {},
-): RegisterTaxonResponse => ({
-  id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-  taxonDto: {
-    id: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    scientificName: {
-      full: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      canonical: faker.string.alpha({ length: { min: 10, max: 20 } }),
-      authorship: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    },
-    rank: faker.string.alpha({ length: { min: 10, max: 20 } }),
-    parentId: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-    classification: faker.helpers.arrayElement([
-      {
-        kingdom: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        phylum: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        clazz: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        order: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        family: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-        genus: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-      },
-      undefined,
-    ]),
-    vernacularName: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
-  },
   ...overrideResponse,
 });
 
@@ -444,6 +416,61 @@ export const getGetTaxonResponseMock = (overrideResponse: Partial<Extract<TaxonD
     genus: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
   },
   vernacularName: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+  ...overrideResponse,
+});
+
+export const getGetTaxonDescriptionResponseMock = (
+  overrideResponse: Partial<Extract<TaxonDescriptionDtoOut, object>> = {},
+): TaxonDescriptionDtoOut => ({
+  taxonId: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  schemaVersion: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+  filledCount: faker.number.int(),
+  verifiedCount: faker.number.int(),
+  sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    type: faker.helpers.arrayElement(['GROUP', 'LIST', 'ITEM', 'FIELD'] as const),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    openedBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    kind: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        'WEIGHTED_CHOICE',
+        'MULTIPLE_CHOICE',
+        'SINGLE_CHOICE',
+        'TEXT',
+        'RANGE',
+        'TAXON_NAME',
+      ] as const),
+      undefined,
+    ]),
+    unit: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    value: faker.helpers.arrayElement([
+      {
+        options: faker.helpers.arrayElement([
+          Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+            key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+            label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+            weight: faker.number.float({ fractionDigits: 2 }),
+          })),
+          undefined,
+        ]),
+        min: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), undefined]),
+        max: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), undefined]),
+        text: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        name: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+      },
+      undefined,
+    ]),
+    sources: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        kind: faker.helpers.arrayElement(['ISBN', 'URL', 'DOI', 'REFERENCE', 'OBSERVATION'] as const),
+        reference: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      })),
+      undefined,
+    ]),
+    verified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    children: [],
+  })),
   ...overrideResponse,
 });
 
@@ -748,6 +775,54 @@ export const getGetFeedResponseMock = (
   size: faker.number.int(),
   totalElements: faker.number.int(),
   totalPages: faker.number.int(),
+  ...overrideResponse,
+});
+
+export const getGetDescriptionSchemaResponseMock = (
+  overrideResponse: Partial<Extract<DescriptionSchemaDtoOut, object>> = {},
+): DescriptionSchemaDtoOut => ({
+  version: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  sourceRef: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  committedAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  sections: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    type: faker.helpers.arrayElement(['GROUP', 'LIST', 'FIELD'] as const),
+    label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    help: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    openedBy: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    itemLabel: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    itemHelp: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    kind: faker.helpers.arrayElement([
+      faker.helpers.arrayElement([
+        'WEIGHTED_CHOICE',
+        'MULTIPLE_CHOICE',
+        'SINGLE_CHOICE',
+        'TEXT',
+        'RANGE',
+        'PHOTO',
+        'TAXON_NAME',
+      ] as const),
+      undefined,
+    ]),
+    unit: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    min: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), undefined]),
+    max: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), undefined]),
+    maxLength: faker.helpers.arrayElement([faker.number.int(), undefined]),
+    markdown: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    placeholder: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+    identifiesItem: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]),
+    options: faker.helpers.arrayElement([
+      Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+        key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        label: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        help: faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), undefined]),
+        defaultWeight: faker.helpers.arrayElement([faker.number.float({ fractionDigits: 2 }), undefined]),
+      })),
+      undefined,
+    ]),
+    children: [],
+  })),
   ...overrideResponse,
 });
 

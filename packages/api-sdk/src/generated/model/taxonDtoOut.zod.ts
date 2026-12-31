@@ -27,7 +27,7 @@ export const TaxonDtoOut = zod
         'Vernacular name in the first requested language that has one, else in English, else null (clients fall back to the scientific name).',
       ),
   })
-  .describe('A registered taxon.');
+  .describe('A taxon of the Catalogue of Life referential.');
 
 export type TaxonDtoOut = zod.input<typeof TaxonDtoOut>;
 export type TaxonDtoOutOutput = zod.output<typeof TaxonDtoOut>;

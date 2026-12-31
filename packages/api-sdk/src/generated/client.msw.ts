@@ -11,6 +11,7 @@ import {
   getBlockUserResponseMock,
   getCreateQuizResponseMock,
   getGetBlockedUsersResponseMock,
+  getGetDescriptionSchemaResponseMock,
   getGetFeedResponseMock,
   getGetFriendsResponseMock,
   getGetFriendshipStatusResponseMock,
@@ -26,6 +27,7 @@ import {
   getGetQuizStatisticsResponseMock,
   getGetRandomImagesResponseMock,
   getGetTaxaPreviewsResponseMock,
+  getGetTaxonDescriptionResponseMock,
   getGetTaxonImagesResponseMock,
   getGetTaxonResponseMock,
   getGetUsageStatisticsConsentResponseMock,
@@ -37,7 +39,6 @@ import {
   getLikeQuizResponseMock,
   getRecordQuizGameResponseMock,
   getRecordUsageStatisticsConsentResponseMock,
-  getRegisterTaxonResponseMock,
   getRespondToFriendRequestResponseMock,
   getSearchQuizzesResponseMock,
   getSearchTaxonsResponseMock,
@@ -51,6 +52,7 @@ import type {
   BlockDtoOut,
   BlockUserDtoIn,
   CreateQuizDtoIn,
+  DescriptionSchemaDtoOut,
   FeedPageDtoOut,
   FriendshipDtoOut,
   IngestObservationsDtoOut,
@@ -65,11 +67,10 @@ import type {
   QuizSearchPageDtoOut,
   RecordUsageStatisticsConsentDtoIn,
   RecordUserQuizGameDtoIn,
-  RegisterTaxonResponse,
   RespondToFriendRequestDtoIn,
   SendFriendRequestDtoIn,
   SubmitFeedbackDtoIn,
-  TaxonDtoIn,
+  TaxonDescriptionDtoOut,
   TaxonDtoOut,
   TaxonPreviewDtoOut,
   TaxonSearchPageDtoOut,
@@ -88,7 +89,6 @@ export {
   getRecordUsageStatisticsConsentResponseMock,
   getGetQuizResponseMock,
   getUpdateQuizResponseMock,
-  getRegisterTaxonResponseMock,
   getCreateQuizResponseMock,
   getGetQuizGamePhotosResponseMock,
   getGetLikedQuizzesResponseMock,
@@ -104,6 +104,7 @@ export {
   getGetUserAvatarResponseMock,
   getGetOwnUserProfileResponseMock,
   getGetTaxonResponseMock,
+  getGetTaxonDescriptionResponseMock,
   getSearchTaxonsResponseMock,
   getGetQuizDetailResponseMock,
   getSearchQuizzesResponseMock,
@@ -118,6 +119,7 @@ export {
   getGetFriendshipStatusResponseMock,
   getGetPendingFriendRequestsResponseMock,
   getGetFeedResponseMock,
+  getGetDescriptionSchemaResponseMock,
   getGetUserInfoResponseMock,
 } from './client.faker';
 
@@ -226,30 +228,6 @@ export const getDeleteQuizMockHandler = (
       }
 
       return new HttpResponse(null, { status: 204 });
-    },
-    options,
-  );
-};
-
-export const getRegisterTaxonMockHandler = (
-  overrideResponse?:
-    | RegisterTaxonResponse
-    | ((
-        info: Parameters<HttpResponseResolver<PathParams, TaxonDtoIn>>[0],
-      ) => Promise<RegisterTaxonResponse> | RegisterTaxonResponse),
-  options?: RequestHandlerOptions,
-) => {
-  return http.post<PathParams, TaxonDtoIn>(
-    '*/api/v1/taxons',
-    async (info: Parameters<HttpResponseResolver<PathParams, TaxonDtoIn>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getRegisterTaxonResponseMock(),
-        { status: 200 },
-      );
     },
     options,
   );
@@ -612,6 +590,30 @@ export const getGetTaxonMockHandler = (
   );
 };
 
+export const getGetTaxonDescriptionMockHandler = (
+  overrideResponse?:
+    | TaxonDescriptionDtoOut
+    | ((
+        info: Parameters<HttpResponseResolver<{ id: string }>>[0],
+      ) => Promise<TaxonDescriptionDtoOut> | TaxonDescriptionDtoOut),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get<{ id: string }>(
+    '*/api/v1/taxons/:id/description',
+    async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetTaxonDescriptionResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getSearchTaxonsMockHandler = (
   overrideResponse?:
     | TaxonSearchPageDtoOut
@@ -939,6 +941,28 @@ export const getGetFeedMockHandler = (
   );
 };
 
+export const getGetDescriptionSchemaMockHandler = (
+  overrideResponse?:
+    | DescriptionSchemaDtoOut
+    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DescriptionSchemaDtoOut> | DescriptionSchemaDtoOut),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    '*/api/v1/description-schema',
+    async (info: Parameters<HttpResponseResolver>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === 'function'
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetDescriptionSchemaResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
 export const getGetUserInfoMockHandler = (
   overrideResponse?:
     AuthenticatedUser | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuthenticatedUser> | AuthenticatedUser),
@@ -1034,7 +1058,6 @@ export const getOpenAPIDefinitionMock = () => [
   getGetQuizMockHandler(),
   getUpdateQuizMockHandler(),
   getDeleteQuizMockHandler(),
-  getRegisterTaxonMockHandler(),
   getCreateQuizMockHandler(),
   getGetQuizGamePhotosMockHandler(),
   getGetLikedQuizzesMockHandler(),
@@ -1051,6 +1074,7 @@ export const getOpenAPIDefinitionMock = () => [
   getGetUserAvatarMockHandler(),
   getGetOwnUserProfileMockHandler(),
   getGetTaxonMockHandler(),
+  getGetTaxonDescriptionMockHandler(),
   getSearchTaxonsMockHandler(),
   getGetStatusMockHandler(),
   getGetQuizDetailMockHandler(),
@@ -1066,6 +1090,7 @@ export const getOpenAPIDefinitionMock = () => [
   getGetFriendshipStatusMockHandler(),
   getGetPendingFriendRequestsMockHandler(),
   getGetFeedMockHandler(),
+  getGetDescriptionSchemaMockHandler(),
   getGetUserInfoMockHandler(),
   getUnlikeQuizMockHandler(),
   getRemoveFriendMockHandler(),

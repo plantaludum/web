@@ -12,12 +12,12 @@
   ],
   "tags": [
     {
-      "name": "quiz-progression",
-      "description": "The authenticated user's per-quiz progression."
+      "name": "species-descriptions",
+      "description": "Structured descriptions of taxa and the schema that defines them."
     },
     {
-      "name": "taxa",
-      "description": "Register, read and search taxa of the Catalogue of Life referential."
+      "name": "quiz-progression",
+      "description": "The authenticated user's per-quiz progression."
     },
     {
       "name": "Status",
@@ -70,6 +70,10 @@
     {
       "name": "feed",
       "description": "The user's content discovery feed."
+    },
+    {
+      "name": "taxa",
+      "description": "Read and search taxa of the Catalogue of Life referential."
     }
   ],
   "paths": {
@@ -328,48 +332,6 @@
           },
           "500": {
             "description": "The visibility of the quiz could not be decided (for example, friends could not be resolved).",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/taxons": {
-      "post": {
-        "tags": [
-          "taxa"
-        ],
-        "summary": "Register a taxon",
-        "description": "Registers one taxon of the Catalogue of Life outside of the referential ingestion. The rank is stored in lowercase. Admin only.",
-        "operationId": "registerTaxon",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaxonDtoIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The registered taxon.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/RegisterTaxonResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "A taxon with this id already exists.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1212,6 +1174,114 @@
           },
           "404": {
             "description": "No taxon with this id.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxons/{id}/description": {
+      "get": {
+        "tags": [
+          "species-descriptions"
+        ],
+        "summary": "Get the description of a taxon",
+        "description": "Returns the description of a taxon of any rank as a tree: the nodes of the description schema that lead to a value, in the order of the schema, the items of a list in the order of their index. Each value carries its sources and its verification state. Only the values the current schema defines are served and counted, and photos are never served. A taxon without a value, and any taxon while no schema is loaded, gives empty `sections`. Not paginated. Public: no token is needed, and the content is the same with one. Rate limited per client address, over all taxa together.",
+        "operationId": "getTaxonDescription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Catalogue of Life id of the taxon.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "3W7ZK"
+          },
+          {
+            "name": "verification",
+            "in": "query",
+            "description": "Keeps the values in this verification state and the nodes that lead to them. `filledCount` and `verifiedCount` always count the whole description.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "verified",
+                "unverified"
+              ]
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for the labels, as a BCP 47 weighted list. Each text is served in the first requested language that has it, else in French. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The description; `sections` is empty when the taxon has no value.",
+            "headers": {
+              "Vary": {
+                "description": "`Accept-Language`: the labels depend on it.",
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonDescriptionDtoOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`verification` is not `all`, `verified` or `unverified` (code `INVALID_VERIFICATION_FILTER`).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A token was sent and it is invalid or expired."
+          },
+          "404": {
+            "description": "No taxon of the referential has this id, or it cannot be a taxon id (code `TAXON_NOT_FOUND`).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this client address (TOO_MANY_REQUESTS). The `Retry-After` header gives the seconds to wait.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "style": "simple",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
             "content": {
               "*/*": {
                 "schema": {
@@ -2209,6 +2279,99 @@
         }
       }
     },
+    "/api/v1/description-schema": {
+      "get": {
+        "tags": [
+          "species-descriptions"
+        ],
+        "summary": "Get the description schema",
+        "description": "Returns the current description schema as a tree, in the order of the Botascopia scheme, with its labels, help texts and input hints. The response is large and changes only when a schema is loaded or a text changes: send the `ETag` of a previous response in `If-None-Match` to get a 304 while nothing changed. The `ETag` depends on the requested languages. Not paginated. Public: no token is needed, and the content is the same with one. Rate limited per client address; a 304 counts too.",
+        "operationId": "getDescriptionSchema",
+        "parameters": [
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Languages for the labels, as a BCP 47 weighted list. Each text is served in the first requested language that has it, else in French. Never causes a 400.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "description": "Entity tags of the schema the client already holds.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current schema.",
+            "headers": {
+              "ETag": {
+                "description": "Changes with the schema version, its texts and the served languages.",
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Vary": {
+                "description": "`Accept-Language`: the texts depend on it.",
+                "style": "simple",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescriptionSchemaDtoOut"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "`If-None-Match` holds the current `ETag`: no body."
+          },
+          "401": {
+            "description": "A token was sent and it is invalid or expired."
+          },
+          "404": {
+            "description": "No schema is loaded (code `DESCRIPTION_SCHEMA_NOT_FOUND`).",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this client address (TOO_MANY_REQUESTS). The `Retry-After` header gives the seconds to wait.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "style": "simple",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/user/info": {
       "get": {
         "tags": [
@@ -2725,115 +2888,6 @@
           "classification",
           "id",
           "scientificName"
-        ]
-      },
-      "ClassificationDtoIn": {
-        "type": "object",
-        "description": "The Linnaean classification of a taxon to register; each rank is null when unknown.",
-        "properties": {
-          "kingdom": {
-            "type": "string",
-            "example": "Plantae"
-          },
-          "phylum": {
-            "type": "string"
-          },
-          "clazz": {
-            "type": "string",
-            "description": "The taxonomic class"
-          },
-          "order": {
-            "type": "string"
-          },
-          "family": {
-            "type": "string",
-            "example": "Asteraceae"
-          },
-          "genus": {
-            "type": "string",
-            "example": "Bellis"
-          }
-        }
-      },
-      "ScientificNameDtoIn": {
-        "type": "object",
-        "description": "A taxon's scientific name in its various forms.",
-        "properties": {
-          "full": {
-            "type": "string",
-            "description": "Full scientific name including authorship.",
-            "example": "Bellis perennis L."
-          },
-          "canonical": {
-            "type": "string",
-            "description": "Canonical name without authorship.",
-            "example": "Bellis perennis"
-          },
-          "authorship": {
-            "type": "string",
-            "description": "Naming authorship, when known.",
-            "example": "L."
-          }
-        },
-        "required": [
-          "canonical",
-          "full"
-        ]
-      },
-      "TaxonDtoIn": {
-        "type": "object",
-        "description": "Request body to register a taxon of the Catalogue of Life.",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Catalogue of Life id of the taxon.",
-            "example": "3W7ZK"
-          },
-          "scientificName": {
-            "$ref": "#/components/schemas/ScientificNameDtoIn"
-          },
-          "rank": {
-            "type": "string",
-            "description": "Catalogue of Life rank. Stored in lowercase; the taxon search only returns species.",
-            "example": "species"
-          },
-          "parentId": {
-            "type": "string",
-            "description": "Catalogue of Life id of the closest accepted parent, when registered.",
-            "example": "3W7Z4"
-          },
-          "classification": {
-            "$ref": "#/components/schemas/ClassificationDtoIn",
-            "description": "Linnaean classification names; a rank of the six is completed with the taxon's own name."
-          },
-          "vernacularName": {
-            "type": "string",
-            "description": "French vernacular name, stored as the taxon's preferred French name. Registration never looks a name up.",
-            "example": "Coquelicot"
-          }
-        },
-        "required": [
-          "id",
-          "rank",
-          "scientificName"
-        ]
-      },
-      "RegisterTaxonResponse": {
-        "type": "object",
-        "description": "Result of registering a taxon.",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Catalogue of Life id of the registered taxon.",
-            "example": "3W7ZK"
-          },
-          "taxonDto": {
-            "$ref": "#/components/schemas/TaxonDtoIn"
-          }
-        },
-        "required": [
-          "id",
-          "taxonDto"
         ]
       },
       "CreateQuizDtoIn": {
@@ -3623,7 +3677,7 @@
       },
       "TaxonDtoOut": {
         "type": "object",
-        "description": "A registered taxon.",
+        "description": "A taxon of the Catalogue of Life referential.",
         "properties": {
           "id": {
             "type": "string",
@@ -3648,6 +3702,207 @@
           "classification",
           "id",
           "scientificName"
+        ]
+      },
+      "ChosenOptionDtoOut": {
+        "type": "object",
+        "description": "One chosen option of a choice value.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "terrestrial"
+          },
+          "label": {
+            "type": "string",
+            "description": "Label in the first requested language that has one, else in French.",
+            "example": "terrestre"
+          },
+          "weight": {
+            "type": "number",
+            "description": "Frequency of the option, above 0 and at most 1.",
+            "example": "0.5"
+          }
+        },
+        "required": [
+          "key",
+          "weight"
+        ]
+      },
+      "DescriptionNodeDtoOut": {
+        "type": "object",
+        "description": "A node of a description. It is in the response because it holds a value or leads to one.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Keys from the top of the schema joined by dots. An item of a repeatable list is its own segment, `type` followed by its index from 0.",
+            "example": "morphology.vegetative.buds.type0.bud-length"
+          },
+          "key": {
+            "type": "string",
+            "description": "Last segment of the path.",
+            "example": "bud-length"
+          },
+          "type": {
+            "type": "string",
+            "description": "GROUP: a group of nodes. LIST: a repeatable list, whose children are its items. ITEM: one item of a list. FIELD: a field, which may hold a value.",
+            "enum": [
+              "GROUP",
+              "LIST",
+              "ITEM",
+              "FIELD"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Label in the first requested language that has one, else in French."
+          },
+          "openedBy": {
+            "type": "string",
+            "description": "Key of the option of the parent choice field that opens this node.",
+            "example": "perennial"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind of a field. Null for the other node types.",
+            "enum": [
+              "WEIGHTED_CHOICE",
+              "MULTIPLE_CHOICE",
+              "SINGLE_CHOICE",
+              "TEXT",
+              "RANGE",
+              "TAXON_NAME"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit of a range field. Null for a number without unit and for the other kinds.",
+            "example": "cm"
+          },
+          "value": {
+            "$ref": "#/components/schemas/DescriptionValueDtoOut",
+            "description": "Value of a field. Null for a field that only leads to the fields its options open."
+          },
+          "sources": {
+            "type": "array",
+            "description": "Sources of the value, in the order they were given. Null without a value.",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionSourceDtoOut"
+            }
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Verification state of the value. Null without a value."
+          },
+          "children": {
+            "type": "array",
+            "description": "Child nodes in the order of the schema; the items of a list in the order of their index.",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionNodeDtoOut"
+            }
+          }
+        },
+        "required": [
+          "children",
+          "key",
+          "path",
+          "type"
+        ]
+      },
+      "DescriptionSourceDtoOut": {
+        "type": "object",
+        "description": "Where a value comes from.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "REFERENCE is a work cited as free text, OBSERVATION a personal observation.",
+            "enum": [
+              "ISBN",
+              "URL",
+              "DOI",
+              "REFERENCE",
+              "OBSERVATION"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "example": "9782410013184"
+          }
+        },
+        "required": [
+          "kind",
+          "reference"
+        ]
+      },
+      "DescriptionValueDtoOut": {
+        "type": "object",
+        "description": "A value. The kind of its field tells which properties are set.",
+        "properties": {
+          "options": {
+            "type": "array",
+            "description": "Chosen options of a choice field, in the order of the schema.",
+            "items": {
+              "$ref": "#/components/schemas/ChosenOptionDtoOut"
+            }
+          },
+          "min": {
+            "type": "number",
+            "description": "Minimum of a range.",
+            "example": 10
+          },
+          "max": {
+            "type": "number",
+            "description": "Maximum of a range. Equal to the minimum for a single number.",
+            "example": 60
+          },
+          "text": {
+            "type": "string",
+            "description": "Content of a text field."
+          },
+          "name": {
+            "type": "string",
+            "description": "Scientific name held by a taxon name field, as it was entered."
+          }
+        }
+      },
+      "TaxonDescriptionDtoOut": {
+        "type": "object",
+        "description": "The description of a taxon: the nodes of the description schema that lead to a value, in the order of the schema.",
+        "properties": {
+          "taxonId": {
+            "type": "string",
+            "description": "Catalogue of Life id of the taxon.",
+            "example": "3W7ZK"
+          },
+          "schemaVersion": {
+            "type": "string",
+            "description": "Commit of the Botascopia scheme repository the current schema was produced from. Null while no schema is loaded.",
+            "example": "580e655ddcb1a9e04f72f5ff9d860448e25a4803"
+          },
+          "filledCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of values of the whole description, whatever the verification filter.",
+            "example": 227
+          },
+          "verifiedCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of verified values of the whole description, whatever the verification filter.",
+            "example": 180
+          },
+          "sections": {
+            "type": "array",
+            "description": "Top-level nodes that lead to a value. Empty when the taxon has no value.",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionNodeDtoOut"
+            }
+          }
+        },
+        "required": [
+          "filledCount",
+          "sections",
+          "taxonId",
+          "verifiedCount"
         ]
       },
       "TaxonSearchDtoOut": {
@@ -4299,6 +4554,174 @@
           "size",
           "totalElements",
           "totalPages"
+        ]
+      },
+      "DescriptionSchemaDtoOut": {
+        "type": "object",
+        "description": "The current description schema, as a tree in the order of the Botascopia scheme.",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Commit of the Botascopia scheme repository the schema was produced from.",
+            "example": "580e655ddcb1a9e04f72f5ff9d860448e25a4803"
+          },
+          "sourceRef": {
+            "type": "string",
+            "description": "Branch or reference of that repository the commit was read from.",
+            "example": "production"
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date of the commit."
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaNodeDtoOut"
+            }
+          }
+        },
+        "required": [
+          "committedAt",
+          "sections",
+          "sourceRef",
+          "version"
+        ]
+      },
+      "SchemaNodeDtoOut": {
+        "type": "object",
+        "description": "A node of the description schema.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Keys from the top of the schema joined by dots. The items of a repeatable list are written `[]` after the key of the list.",
+            "example": "morphology.vegetative.buds[].bud-length"
+          },
+          "key": {
+            "type": "string",
+            "description": "Last key of the path.",
+            "example": "bud-length"
+          },
+          "type": {
+            "type": "string",
+            "description": "GROUP: a group of nodes. LIST: a repeatable list, whose children are the nodes of one item. FIELD: a field, whose children are the nodes its options open.",
+            "enum": [
+              "GROUP",
+              "LIST",
+              "FIELD"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Label in the first requested language that has one, else in French."
+          },
+          "help": {
+            "type": "string",
+            "description": "Help text, in the same language rule as the label."
+          },
+          "openedBy": {
+            "type": "string",
+            "description": "Key of the option of the parent choice field that opens this node.",
+            "example": "perennial"
+          },
+          "itemLabel": {
+            "type": "string",
+            "description": "Label of one item of a list. Null for the other node types."
+          },
+          "itemHelp": {
+            "type": "string",
+            "description": "Help text of one item of a list. Null for the other node types."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Kind of a field. Null for the other node types.",
+            "enum": [
+              "WEIGHTED_CHOICE",
+              "MULTIPLE_CHOICE",
+              "SINGLE_CHOICE",
+              "TEXT",
+              "RANGE",
+              "PHOTO",
+              "TAXON_NAME"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unit of a range field. Null for a number without unit and for the other kinds.",
+            "example": "cm"
+          },
+          "min": {
+            "type": "number",
+            "description": "Smallest number a range field accepts at data entry."
+          },
+          "max": {
+            "type": "number",
+            "description": "Largest number a range field accepts at data entry."
+          },
+          "maxLength": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Longest text a text field accepts at data entry, in characters.",
+            "example": 150
+          },
+          "markdown": {
+            "type": "boolean",
+            "description": "True when a text field holds Markdown. Null for the other kinds."
+          },
+          "placeholder": {
+            "type": "string",
+            "description": "Input hint of a text or taxon name field, in the same language rule as the label."
+          },
+          "identifiesItem": {
+            "type": "boolean",
+            "description": "True for a field that names the item of the list it belongs to. Null for the other node types."
+          },
+          "options": {
+            "type": "array",
+            "description": "Options of a choice field, in the order of the Botascopia scheme. Null for the other kinds.",
+            "items": {
+              "$ref": "#/components/schemas/SchemaOptionDtoOut"
+            }
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchemaNodeDtoOut"
+            }
+          }
+        },
+        "required": [
+          "children",
+          "key",
+          "path",
+          "type"
+        ]
+      },
+      "SchemaOptionDtoOut": {
+        "type": "object",
+        "description": "One option of a choice field.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "perennial"
+          },
+          "label": {
+            "type": "string",
+            "description": "Label in the first requested language that has one, else in French."
+          },
+          "help": {
+            "type": "string",
+            "description": "Help text, in the same language rule as the label."
+          },
+          "defaultWeight": {
+            "type": "number",
+            "description": "Default weight the Botascopia scheme gives the option.",
+            "example": 1
+          }
+        },
+        "required": [
+          "key"
         ]
       },
       "AuthenticatedUser": {

@@ -10,6 +10,7 @@ import type {
   BlockDtoOut,
   BlockUserDtoIn,
   CreateQuizDtoIn,
+  DescriptionSchemaDtoOut,
   FeedPageDtoOut,
   FriendshipDtoOut,
   GetFeedParams,
@@ -19,6 +20,7 @@ import type {
   GetQuizStatisticsParams,
   GetRandomImagesParams,
   GetTaxaPreviewsParams,
+  GetTaxonDescriptionParams,
   GetTaxonImagesParams,
   GetUserAvatarParams,
   GetUserQuizStatisticsParams,
@@ -35,13 +37,12 @@ import type {
   QuizSearchPageDtoOut,
   RecordUsageStatisticsConsentDtoIn,
   RecordUserQuizGameDtoIn,
-  RegisterTaxonResponse,
   RespondToFriendRequestDtoIn,
   SearchQuizzesParams,
   SearchTaxonsParams,
   SendFriendRequestDtoIn,
   SubmitFeedbackDtoIn,
-  TaxonDtoIn,
+  TaxonDescriptionDtoOut,
   TaxonDtoOut,
   TaxonPreviewDtoOut,
   TaxonSearchPageDtoOut,
@@ -174,24 +175,6 @@ export const deleteQuiz = async (id: string, options?: Parameters<typeof apiFetc
   return apiFetch<void>(getDeleteQuizUrl(id), {
     ...options,
     method: 'DELETE',
-  });
-};
-
-export const getRegisterTaxonUrl = () => {
-  return `/api/v1/taxons`;
-};
-
-/**
- * Registers one taxon of the Catalogue of Life outside of the referential ingestion. The rank is stored in lowercase. Admin only.
- * @summary Register a taxon
- */
-export const registerTaxon = async (
-  taxonDtoIn: TaxonDtoIn,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RegisterTaxonResponse> => {
-  return apiFetch<RegisterTaxonResponse>(getRegisterTaxonUrl(), {
-    ...options,
-    ...jsonRequestOptions('POST', taxonDtoIn, options?.headers),
   });
 };
 
@@ -504,6 +487,37 @@ export const getGetTaxonUrl = (id: string) => {
  */
 export const getTaxon = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaxonDtoOut> => {
   return apiFetch<TaxonDtoOut>(getGetTaxonUrl(id), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetTaxonDescriptionUrl = (id: string, params?: GetTaxonDescriptionParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/taxons/${id}/description?${stringifiedParams}`
+    : `/api/v1/taxons/${id}/description`;
+};
+
+/**
+ * Returns the description of a taxon of any rank as a tree: the nodes of the description schema that lead to a value, in the order of the schema, the items of a list in the order of their index. Each value carries its sources and its verification state. Only the values the current schema defines are served and counted, and photos are never served. A taxon without a value, and any taxon while no schema is loaded, gives empty `sections`. Not paginated. Public: no token is needed, and the content is the same with one. Rate limited per client address, over all taxa together.
+ * @summary Get the description of a taxon
+ */
+export const getTaxonDescription = async (
+  id: string,
+  params?: GetTaxonDescriptionParams,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<TaxonDescriptionDtoOut> => {
+  return apiFetch<TaxonDescriptionDtoOut>(getGetTaxonDescriptionUrl(id, params), {
     ...options,
     method: 'GET',
   });
@@ -893,6 +907,23 @@ export const getFeed = async (
   options?: Parameters<typeof apiFetch>[1],
 ): Promise<FeedPageDtoOut> => {
   return apiFetch<FeedPageDtoOut>(getGetFeedUrl(params), {
+    ...options,
+    method: 'GET',
+  });
+};
+
+export const getGetDescriptionSchemaUrl = () => {
+  return `/api/v1/description-schema`;
+};
+
+/**
+ * Returns the current description schema as a tree, in the order of the Botascopia scheme, with its labels, help texts and input hints. The response is large and changes only when a schema is loaded or a text changes: send the `ETag` of a previous response in `If-None-Match` to get a 304 while nothing changed. The `ETag` depends on the requested languages. Not paginated. Public: no token is needed, and the content is the same with one. Rate limited per client address; a 304 counts too.
+ * @summary Get the description schema
+ */
+export const getDescriptionSchema = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<DescriptionSchemaDtoOut> => {
+  return apiFetch<DescriptionSchemaDtoOut>(getGetDescriptionSchemaUrl(), {
     ...options,
     method: 'GET',
   });
