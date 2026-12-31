@@ -5,6 +5,15 @@ import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+const chromium = (reducedMotion: 'reduce' | 'no-preference') => ({
+  enabled: true,
+  headless: true,
+  provider: playwright({ contextOptions: { reducedMotion } }),
+  instances: [{ browser: 'chromium' as const }],
+});
+
+const reducedMotionTests = 'src/**/*.reduced-motion.svelte.test.ts';
+
 export default defineConfig({
   plugins: [
     tailwindcss(),
@@ -47,12 +56,16 @@ export default defineConfig({
         test: {
           name: 'client',
           include: ['src/**/*.svelte.test.ts'],
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }],
-          },
+          exclude: [reducedMotionTests],
+          browser: chromium('no-preference'),
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'client-reduced-motion',
+          include: [reducedMotionTests],
+          browser: chromium('reduce'),
         },
       },
     ],

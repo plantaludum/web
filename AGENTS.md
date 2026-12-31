@@ -48,7 +48,12 @@ this one. `openspec/config.yaml` points to it, so `openspec` commands run from h
 | `app/src/lib/server/testing.ts`          | The helpers of the unit tests of the server: a fake request, and the answers of Keycloak for MSW.                                                                                                                  |
 | `app/src/lib/session.remote.ts`          | `getSessionUser()`, the only thing the browser learns of a session.                                                                                                                                                |
 | `app/src/lib/guest/`                     | What a guest keeps in the browser, in IndexedDB, and its join to the account at sign-in.                                                                                                                           |
-| `app/src/lib/forms/`                     | The reference form: the shape every form follows. It is not routed.                                                                                                                                                |
+| `app/src/lib/forms/`                     | The form layer: the factory `create-app-form.svelte.ts`, the context and the types.                                                                                                                                |
+| `app/src/lib/forms/components/`          | The provider, the `<form>` element, the error of the form and the submit button.                                                                                                                                   |
+| `app/src/lib/forms/fields/`              | The generic field and the ready-made fields. A form takes them from `createAppForm`.                                                                                                                               |
+| `app/src/lib/forms/reference/`           | The reference form, the example every form follows. It is not routed.                                                                                                                                              |
+| `app/src/lib/forms/testing/`             | The form that the tests of the layer render, and the test of its types.                                                                                                                                            |
+| `app/src/lib/utils/`                     | The functions any part of the app can use, by subject: `options.ts`, `collections.ts`, `text.ts` and `numbers.ts`.                                                                                                 |
 | `app/src/lib/components/`                | The components of the app that are not in `@plantaludum/ui`.                                                                                                                                                       |
 | `app/messages/`                          | The texts, `en.json` and `fr.json`.                                                                                                                                                                                |
 | `app/project.inlang/`                    | The Paraglide project: locales in `settings.json`, strategy and URL patterns in `paraglide.config.ts`.                                                                                                             |
@@ -122,12 +127,27 @@ Generated files, never edited by hand:
 - **Remote functions.** A page reads data with a remote `query` and writes with a remote `command`.
   They are experimental in SvelteKit 3: keep a remote module thin. It validates its input, calls
   `src/lib/server`, and returns. Before a SvelteKit upgrade, read the changelog for them.
-- **Forms.** Build a form as `app/src/lib/forms/ReferenceForm.svelte` does: TanStack Form holds
-  the state, a Zod schema validates in the browser, taken from `@plantaludum/api-sdk/schemas` when
-  the form mirrors a body of the API. The form receives its submit function. In a page, that
-  function calls a remote `command`, which validates its input again with the same schema and
-  returns the errors of the API by field. Each error is tied to its field with `aria-invalid` and
-  `aria-describedby`. Never use the remote `form` function: there is one way to build a form.
+- **Forms.** Build a form as `app/src/lib/forms/reference/ReferenceForm.svelte` does, on the layer of
+  `app/src/lib/forms/`. Never use the remote `form` function: there is one way to build a form.
+  - `createAppForm({ schema, defaultValues, submit })` creates the form. The Zod schema comes from
+    `@plantaludum/api-sdk/schemas` when the form mirrors a body of the API. The form component
+    receives its submit function.
+  - In a page, the submit function calls a remote `command`, which validates its input again with the
+    same schema. It returns a `SubmitResult`: nothing on success, or the errors of the API, in
+    `fieldErrors` by field and in `formError` for the whole form, already translated.
+  - Give the form to `FormProvider`, which puts it in a context for everything inside: no other
+    component takes it as a prop. A new component of the layer reads it with `getFormContext()`.
+  - In the provider, `Form` is the `<form>` element. Submit through it only: the provider blocks a
+    second submission and clears the previous errors, and `Form` moves the focus to the first field
+    in error. `SubmitButton` shows the progress.
+  - Place a `FormError` where `formError` has to appear. It is optional, but a form without it must
+    show `getFormContext().error` another way: a submission that fails has no other message.
+  - Write a field with `form.TextField`, `form.TextareaField`, `form.SelectField`,
+    `form.CheckboxField` or `form.SwitchField`. For any other control, use `form.FormField`, and
+    spread the attributes it gives on the control. Never import a field in a form: only those of
+    `form` check their `name` against the schema.
+  - A form never sets an identifier or an ARIA attribute itself: `FormField` ties the label, the
+    description and the error to the control.
 - **Dates.** Use Temporal, through `@gobrand/tiempo/native`. A lint rule refuses the root entry
   `@gobrand/tiempo`, which bundles the polyfill for every browser. Never use `Date` in product
   logic; it stays at the edges, where a library or a cookie needs it. Code that runs before the
@@ -135,6 +155,11 @@ Generated files, never edited by hand:
 - **Texts.** Every text goes through Paraglide (`m.some_key()`), in English and in French, the
   texts read only by a screen reader included. Add a key to both `app/messages/en.json` and
   `fr.json`: a test fails when a key is in one file only. The base language is English.
+- **Utilities.** Before you write a helper that transforms data, look in `app/src/lib/utils/`. A helper
+  that a second file needs moves there, with its unit test. It stays pure: no component, no call to
+  the API, and a text only as an argument. One that depends on the language takes it as its last
+  argument, the language of the page by default. Do not wrap what JavaScript already has, such as
+  `Object.groupBy`, nor dates, which are the business of tiempo.
 - **Links.** Build the address of a page of the app with `localizeHref()` of
   `#lib/paraglide/runtime.js`: it keeps the language of the page. Never write a language prefix by
   hand.
@@ -206,7 +231,8 @@ Generated files, never edited by hand:
 | A scenario of a spec under `specs/web/`        | A Playwright test in `app/e2e/`, named after the scenario.                           |
 | A scenario that needs a signed-in user         | The same, in `app/e2e/session/`. It registers its own account with `register()`.     |
 
-A component test finds an element by its role and its accessible name, as a screen reader does.
+A component test finds an element by its role and its accessible name, as a screen reader does. In
+`app` as in `packages/ui`, a `*.reduced-motion.svelte.test.ts` runs with reduced motion.
 
 A unit test of the server mocks Keycloak and the API with MSW, and moves the time by spying
 `clock.now` of `app/src/lib/server/clock.ts`: server code of the session reads the time there.
